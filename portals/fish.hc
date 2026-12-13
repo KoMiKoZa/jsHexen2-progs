@@ -40,6 +40,12 @@ void fish_hover(void);
 void fish_move(void);
 
 
+// [2026-12-13] Komi - Fish never set FL_ALIVE, and a removed leader's slot can belong to another entity.
+float fish_is_live(entity fish)
+{
+	return (fish.classname == "monster_fish" && fish.modelindex);
+}
+
 float fish_friends(void)
 {
 	entity item,test;
@@ -48,11 +54,11 @@ float fish_friends(void)
 	item = findradius(self.origin, 100);
 	while (item)
 	{
-		if (item.classname == "monster_fish" && item != self)
+		if (fish_is_live(item) && item != self)
 		{
 			test = item.goalentity;
 			bad = FALSE;
-			while(test != world && bad != TRUE)
+			while (fish_is_live(test) && !bad)
 			{
 				if (test == self) bad = TRUE;
 
@@ -73,12 +79,23 @@ float fish_friends(void)
 
 void fish_follow(void)
 {
+	entity hop;
+
 	thinktime self : HX_FRAME_TIME;
 
 	AdvanceFrame($SWIM01,$SWIM40);
 
 	if (random() > 0.1)
 		return;
+
+	// [2026-12-13] Komi - Leave the school before writing a counter that would now belong to world or another entity.
+	if (!fish_is_live(self.goalentity) || self.goalentity == self)
+	{
+		self.goalentity = world;
+		self.monster_stage = FISH_STAGE_MOVE;
+		self.think = fish_hover;
+		return;
+	}
 
 	if (random() < .05)
 	{
@@ -87,24 +104,18 @@ void fish_follow(void)
 		self.think = fish_hover;
 		self.goalentity.fish_leader_count -= 1;
 		self.goalentity = world;
-		//dprint("Fish got bored\n");
-//		self.drawflags (-) MLS_ABSLIGHT;
+		return;
 	}
 
 	self.movedir = self.monster_last_seen - self.origin + randomv('-20 -20 -25', '20 20 25');
-	if (self.goalentity.goalentity)
+	hop = self.goalentity.goalentity;
+	if (fish_is_live(hop) && hop != self)
 	{
 		self.goalentity.fish_leader_count -= 1;
-		self.goalentity = self.goalentity.goalentity;
+		self.goalentity = hop;
 		self.goalentity.fish_leader_count += 1;
 	}
-
-	if (self.goalentity == world || !(self.goalentity.flags2 & FL_ALIVE))
-		self.goalentity = world;	// [2026-06-12] jsH2+ (HoT/uhexen2): a dead or removed school
-						// leader read as the map origin - the whole school swam to
-						// '0 0 0'. An orphaned fish just keeps its last heading.
-	else
-		self.monster_last_seen = self.goalentity.origin;
+	self.monster_last_seen = self.goalentity.origin;
 
 	self.count = 80 + random(20);
 	self.movedir_x /= self.count;
