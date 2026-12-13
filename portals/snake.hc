@@ -431,15 +431,10 @@ void snake_think (void)
 
 void wake_effect (void)
 {
-	entity newent;
+	// [2026-12-13] Komi - This boss never sets FL_ALIVE, so use its saved health to keep a dead snake asleep.
+	if (self.health <= 0)
+		return;
 
-	if(!(self.flags2&FL_ALIVE))
-		return;	// [2026-06-12] jsH2+ (HoT/uhexen2): the wake/sleep toggle had no alive-gate -
-			// triggering a DEAD snake boss's use re-woke it.
-
-	newent = spawn();
-
-	setorigin(newent,self.origin);
 	sound (self, CHAN_BODY, "snake/life.wav", 1, ATTN_NORM);
 
 	if (self.colormap != 0)
