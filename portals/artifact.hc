@@ -437,13 +437,36 @@ void art_torch()
 }
 
 
+void FullTorch();
+void DimTorch();
+void sunstaff_fire_loop();
+float TempestChargeLit();
+
+void DropTorchBlaze()
+{
+	// [2026-12-13] Komi - An old save can carry BRIGHT without a torch bit during full burn or the first second of a refresh.
+	if (!(self.effects & EF_TORCHLIGHT) && self.torchthink != DimTorch && self.torchthink != FullTorch)
+		return;
+	self.effects(-)EF_TORCHLIGHT;
+
+	// [2026-12-13] Komi - Leave a shared light for the active effect that will turn it off.
+	if (self.playerclass == CLASS_PALADIN && (self.artifact_active & ART_INVINCIBILITY))
+		return;
+	if (self.th_weapon == sunstaff_fire_loop)
+		return;
+	if (TempestChargeLit())
+	{
+		self.lefty = FALSE;	// [2026-12-13] Komi - The charge now owns the light and must clear it on release.
+		return;
+	}
+	self.effects(-)EF_BRIGHTLIGHT;
+}
+
 void KillTorch()
 {
 	if(!self.artifact_active&ART_INVISIBILITY)
 		self.effects(-)EF_DIMLIGHT;   // Turn off lights
-	if(self.effects&EF_TORCHLIGHT)	// [2026-06-12] jsH2+ douse can arrive mid-full-burn (skipping DimTorch):
-		self.effects(-)EF_BRIGHTLIGHT;	// drop the blaze marker only when the torch owns it (not Sunstaff's)
-	self.effects(-)EF_TORCHLIGHT;	// [2026-06-12] jsH2+ complete extinguish regardless of entry path
+	DropTorchBlaze();
 	self.artifact_flags(-)AFL_TORCH;  // Turn off torch flag
 	if(self.netname==STR_TORCH)
 		remove(self);
@@ -470,11 +493,7 @@ void DimTorch()
 {
 	sound (self, CHAN_BODY, "raven/kiltorch.wav", 1, ATTN_IDLE);
 
-	if(self.effects&EF_TORCHLIGHT)	// [2026-11-11] jsH2+ only a blazing torch owns BRIGHT (jsp_torchblaze off: never)
-		self.effects(-)EF_BRIGHTLIGHT;	// [2026-06-12] jsH2+ drop the full-blaze marker: the guttering
-									// phase renders at vanilla torch size, so the sound cue finally
-									// matches a visible dimming.
-	self.effects(-)EF_TORCHLIGHT;
+	DropTorchBlaze();
 	self.torchtime = time + 7;
 	self.torchthink = KillTorch;
 }
@@ -522,9 +541,7 @@ void throw_torch (entity throwtorch)
 	if(!self.artifact_active&ART_INVISIBILITY)
 		self.effects(-)EF_DIMLIGHT;   // Turn off lights
 	self.artifact_flags(-)AFL_TORCH;  // Turn off torch flag
-	if(self.effects&EF_TORCHLIGHT)	// [2026-06-12] jsH2+ blaze left with the thrown torch (only when torch-owned)
-		self.effects(-)EF_BRIGHTLIGHT;
-	self.effects(-)EF_TORCHLIGHT;
+	DropTorchBlaze();
 	self.torchtime = 0;
 }
 
