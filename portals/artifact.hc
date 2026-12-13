@@ -437,17 +437,17 @@ void art_torch()
 }
 
 
-void FullTorch();
-void DimTorch();
 void sunstaff_fire_loop();
 float TempestChargeLit();
 
 void DropTorchBlaze()
 {
-	// [2026-12-13] Komi - An old save can carry BRIGHT without a torch bit during full burn or the first second of a refresh.
-	if (!(self.effects & EF_TORCHLIGHT) && self.torchthink != DimTorch && self.torchthink != FullTorch)
+	// [2026-12-13] Komi - An old torch can retain BRIGHT without its own effect bit even in a save made after it dimmed.
+	if (!(self.artifact_flags & AFL_TORCH) && !(self.effects & EF_TORCHLIGHT))
 		return;
 	self.effects(-)EF_TORCHLIGHT;
+	if (!(self.effects & EF_BRIGHTLIGHT))
+		return;
 
 	// [2026-12-13] Komi - Leave a shared light for the active effect that will turn it off.
 	if (self.playerclass == CLASS_PALADIN && (self.artifact_active & ART_INVINCIBILITY))
@@ -540,8 +540,8 @@ void throw_torch (entity throwtorch)
 
 	if(!self.artifact_active&ART_INVISIBILITY)
 		self.effects(-)EF_DIMLIGHT;   // Turn off lights
-	self.artifact_flags(-)AFL_TORCH;  // Turn off torch flag
 	DropTorchBlaze();
+	self.artifact_flags(-)AFL_TORCH;  // Turn off torch flag
 	self.torchtime = 0;
 }
 
