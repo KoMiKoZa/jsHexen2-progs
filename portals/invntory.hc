@@ -14,6 +14,7 @@ void Use_RingFlight()
 	{//Toggle off, but don't get leftovers!
 		self.ring_flight=self.ring_flight_time=0;
 		self.rings(-)RING_FLIGHT;
+		self.rings_active (-) RING_FLIGHT;
 		self.rings_low (-) RING_FLIGHT;
 		player_stopfly();
 		self.cnt_flight -= 1;
@@ -21,6 +22,7 @@ void Use_RingFlight()
 	else
 	{
 		self.rings(+)RING_FLIGHT;
+		self.rings_active (+) RING_FLIGHT;
 		self.ring_flight = 100;
 		self.ring_flight_time = time + 1;
 		player_fly();
