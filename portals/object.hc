@@ -218,6 +218,10 @@ float ontop,pushed,inertia,force,walkforce;
 	if(!other.velocity)
 		return;
 
+	// [2026-12-15] Komi - A lift or pressure plate moving straight up or down would push its load east because a vertical vector has zero yaw.
+	if(other.movetype==MOVETYPE_PUSH && other.velocity_x==0 && other.velocity_y==0)
+		return;
+
 	if (self.impulse == 20)
 		return;
 
