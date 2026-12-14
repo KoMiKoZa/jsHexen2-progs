@@ -149,7 +149,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
-| `21c03d7` | 2026-12-15 | Sideways pushes from lifts and plates | A lift or pressure plate moving straight up or down could push its load east. In staged saves, both egypt5 barrels stayed in place as the plates sank, and the head on the egypt1 lift rode straight down and back up. Found through Storm Over Thyrion. |
+| `21c03d7`, `d43168a` | 2026-12-15 | Sideways pushes from lifts and plates | A lift or pressure plate moving straight up or down could push its load east. In staged saves, neither egypt5 barrel drifted sideways as the plates sank, and the head on the egypt1 lift rode straight down and back up. Found through Storm Over Thyrion. |
 | `ac72b7e` | 2026-12-14 | Medusa's first snake | Another entity's tilt could throw Medusa's first snake off-center. In staged saves on romeric1, it now starts 12 units above the midpoint between the two side snakes. Both side snakes kept their original positions and aim. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
 | `963297d` | 2026-12-14 | Medusa's left headbutt | Medusa could lunge left but hit something on her right. In staged saves on romeric1, her left headbutt now hits the player even with a wall on her right. Her forward and right headbutts still hit. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
 | `51d62a3` | 2026-12-14 | Eidolon walks through pillars | Eidolon could walk through a pillar on his way to a waypoint. He now takes another clear link if one leads closer to you, or guards when none does. Tested with waypoints moved in a save on Hexen II's eidolon map. Found through Storm Over Thyrion. |
