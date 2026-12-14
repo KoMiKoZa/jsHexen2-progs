@@ -145,10 +145,11 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 79 game fixes, 9 Raven HCC fixes, 8 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 80 game fixes, 9 Raven HCC fixes, 8 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `ac72b7e` | 2026-12-14 | Medusa's first snake | Another entity's tilt could throw Medusa's first snake off-center. In staged saves on romeric1, it now starts 12 units above the midpoint between the two side snakes. Both side snakes kept their original positions and aim. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
 | `963297d` | 2026-12-14 | Medusa's left headbutt | Medusa could lunge left but hit something on her right. In staged saves on romeric1, her left headbutt now hits the player even with a wall on her right. Her forward and right headbutts still hit. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
 | `51d62a3` | 2026-12-14 | Eidolon walks through pillars | Eidolon could walk through a pillar on his way to a waypoint. He now takes another clear link if one leads closer to you, or guards when none does. Tested with waypoints moved in a save on Hexen II's eidolon map. Found through Storm Over Thyrion. |
 | `e02759c` | 2026-12-14 | Eidolon stops chasing | Eidolon could stand still when a pillar blocked his view of you. He now chooses a route from the waypoint he just reached. In a staged save on Hexen II's eidolon map, he moved to the next waypoint and attacked with flames. Found through Storm Over Thyrion. |
