@@ -145,10 +145,11 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 77 game fixes, 9 Raven HCC fixes, 8 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 78 game fixes, 9 Raven HCC fixes, 8 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `51d62a3` | 2026-12-14 | Eidolon walks through pillars | Eidolon could walk through a pillar on his way to a waypoint. He now takes another clear link if one leads closer to you, or guards when none does. Tested with waypoints moved in a save on Hexen II's eidolon map. Found through Storm Over Thyrion. |
 | `e02759c` | 2026-12-14 | Eidolon stops chasing | Eidolon could stand still when a pillar blocked his view of you. He now chooses a route from the waypoint he just reached. In a staged save on Hexen II's eidolon map, he moved to the next waypoint and attacked with flames. Found through Storm Over Thyrion. |
 | `01294a9` | 2026-12-13 | Dying after defeating a Rider | In single player, dying before the intermission now leaves you on the death screen. On meso9, dying in the lava while Death faded away used to let you enter Egypt at full health. With the same save, pressing Jump after dying now restarts meso9. Surviving still takes you to Egypt. |
 | `41d89bd` | 2026-12-13 | Ring of Flight icon | Using the ring from inventory now shows its icon. Switching flight off clears it. Checked the HUD on demo1 and keep1 with rings granted by the console, and on meso9 after picking up a ring with another already in inventory. |
