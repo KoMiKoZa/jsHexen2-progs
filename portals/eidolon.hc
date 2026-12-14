@@ -411,33 +411,21 @@ vector displace;
 	if(self.movetype==MOVETYPE_NOCLIP)
 		self.velocity='0 0 0';
 
-	next_path=riderpath_findbest(self.path_last);
 	distance = vhlen(self.origin - self.path_current.origin);
 	if (distance < self.rider_path_distance)
 	{
-		if(next_path==world)	//Already on closest path
+		if(self.turn_time>=time)
 			return FALSE;
-		else if(self.turn_time<time)
-		{
-			self.path_last=self.path_current;
-			self.path_current=next_path;
-			self.turn_time=time+1;//Change points only once every second
-		}
-		else
+
+		// [2026-12-14] Komi - Only the point Eidolon reached has the exits he can take from here.
+		next_path=riderpath_findbest(self.path_current);
+		if(next_path==world)
 			return FALSE;
+
+		self.path_last=self.path_current;
+		self.path_current=next_path;
+		self.turn_time=time+1;//Change points only once every second
 	}
-/*	else if(self.path_current.path_id!=1)
-		if(next_path!=self.path_current&&next_path!=world)
-			if(self.turn_time<time)
-			{
-				next_path=self.path_last;
-				self.path_last=self.path_current;
-				self.path_current=next_path;
-				self.turn_time=time+1;//Change points only once every second
-			}
-			else
-				return FALSE;
-*/			
 	if(fov(self.path_current,self,30)||self.scale==1)
 	{
 		self.yaw_speed=10;

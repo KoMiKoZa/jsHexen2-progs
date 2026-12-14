@@ -874,34 +874,13 @@ leads to.  Used for Rider Bosses.
 entity riderpath_findbest(entity subject_path)
 {
 entity search,found,best_path;
-float next,num_points,position,bestdist,lastdist;
-
-	num_points = 0;
-	if (subject_path.next_path_1) 
-		num_points += 1;
-	if (subject_path.next_path_2) 
-		num_points += 1;
-	if (subject_path.next_path_3) 
-		num_points += 1;
-	if (subject_path.next_path_4) 
-		num_points += 1;
-	if (subject_path.next_path_5) 
-		num_points += 1;
-	if (subject_path.next_path_6) 
-		num_points += 1;
-
-	if (!num_points)
-	{
-		dprintf("rider path %s has no next points\n",subject_path.path_id);
-		remove(self);
-		return world;
-	}
+float next,position,bestdist,lastdist;
 
 	bestdist=vlen(self.goalentity.origin-self.origin);
-	lastdist=bestdist;
 	position=0;
 	best_path=world;
-	while(position<num_points)
+	// [2026-12-14] Komi - Skip empty or broken links so a dead end leaves Eidolon guarding the arena.
+	while(position<6)
 	{
 		position+=1;
 		if (position==1) 
@@ -916,23 +895,21 @@ float next,num_points,position,bestdist,lastdist;
 			next = subject_path.next_path_5;
 		else if (position==6) 
 			next = subject_path.next_path_6;
+
 		found = world;
-		search = find(world, classname, "rider_path");
-		while(search != world && found == world)
+		if (next)
 		{
-			if (search.path_id == next) 
-				found = search;
-			else
-				search = find(search, classname, "rider_path");
+			search = find(world, classname, "rider_path");
+			while(search != world && found == world)
+			{
+				if (search.path_id == next)
+					found = search;
+				else
+					search = find(search, classname, "rider_path");
+			}
 		}
 
-		if (!found)
-		{
-			dprintf("Could not find rider path %s\n",next);
-			remove(self);
-			return world;
-		}
-		else
+		if (found)
 		{
 			lastdist=vlen(self.goalentity.origin-found.origin);
 			if(lastdist<bestdist)
