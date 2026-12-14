@@ -405,8 +405,8 @@ void check_use_model (string whichmodel)
 float eidolon_riderpath_move(float move_speed)
 {
 entity next_path;
-float distance;//, altitude, temp;
-vector displace;
+float distance;
+vector displace,step_end;
 
 	if(self.movetype==MOVETYPE_NOCLIP)
 		self.velocity='0 0 0';
@@ -439,6 +439,39 @@ vector displace;
 
 	self.ideal_yaw = vectoyaw(self.path_current.origin - self.origin);
 	ChangeYaw();
+	self.yaw_speed=10;
+
+	// [2026-12-14] Komi - Check the actual turn step against brushes before either the point-hull walk or its forced move.
+	makevectors('0 1 0'*self.angles_y);
+	step_end=self.origin+v_forward*move_speed;
+	if(!eidolon_path_clear(self.origin,step_end))
+	{
+		// [2026-12-14] Komi - Turn in place if only the arc is blocked, otherwise try another exit from the last waypoint.
+		if(eidolon_path_clear(self.origin,self.path_current.origin))
+			return TRUE;
+		if(!eidolon_path_clear(self.origin,self.origin))
+		{
+			// [2026-12-14] Komi - Back out of a preexisting overlap one checked step at a time without forcing a move.
+			if(!eidolon_path_clear(self.origin,self.origin-v_forward*move_speed))
+				return FALSE;
+			self.flags(+)FL_ONGROUND;
+			return walkmove(self.angles_y,0 - move_speed,TRUE);
+		}
+		if(!self.path_last || self.turn_time>=time)
+			return FALSE;
+		self.turn_time=time+1;
+		next_path=riderpath_findbest(self.path_last);
+		if(!next_path)
+			return FALSE;
+		self.path_current=next_path;
+		return TRUE;
+	}
+
+	// [2026-12-14] Komi - Finish turning in place if a sideways step would cut off the clear route around a pillar.
+	if(fabs(self.angles_y-self.ideal_yaw)>1)
+		if(!eidolon_path_clear(step_end,self.path_current.origin))
+			if(eidolon_path_clear(self.origin,self.path_current.origin))
+				return TRUE;
 
 	self.flags(+)FL_ONGROUND;
 	if(!walkmove(self.angles_y, move_speed, TRUE))
@@ -456,10 +489,7 @@ vector displace;
 				found=found.chain;
 			}
 			if(!cant_move)
-			{
-				makevectors(self.angles);
-				setorigin(self,self.origin+v_forward*move_speed);
-			}
+				setorigin(self,step_end);
 		}
 		else if(trace_ent!=world)
 		{
@@ -478,7 +508,6 @@ vector displace;
 			}
 		}
 	}
-	self.yaw_speed=10;
 	return TRUE;
 }
 

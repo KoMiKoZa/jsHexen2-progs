@@ -863,6 +863,57 @@ EIDOLON
 ====================================================================
 */
 
+// [2026-12-14] Komi - Sweep the same horizontal footprint for waypoint choices and individual steps, leaving players to walkmove.
+float eidolon_path_clear(vector route_start, vector route_end)
+{
+vector shift,probe;
+float margin,overlap;
+
+	route_end_z=route_start_z;
+	// [2026-12-14] Komi - Four offset sweeps cover the giant's 54-unit radius with the map's 48-unit hull.
+	margin=self.maxs_x - 48;
+	shift='0 0 0';
+	if(margin>0)
+		shift='-1 -1 0'*margin;
+	overlap=FALSE;
+	while(TRUE)
+	{
+		tracearea(route_start+shift,route_end+shift,self.mins,self.maxs,TRUE,self);
+		if(trace_fraction<1)
+			return FALSE;
+		if(trace_startsolid)
+		{
+			// [2026-12-14] Komi - After growth or loading an old save, allow a step out of an overlap only toward open space.
+			overlap=TRUE;
+			if(trace_allsolid)
+			{
+				if(route_end==route_start)
+					return FALSE;
+				probe=route_start+normalize(route_end-route_start)*self.maxs_x;
+				tracearea(route_start+shift,probe+shift,self.mins,self.maxs,TRUE,self);
+				if(trace_allsolid || trace_fraction<1)
+					return FALSE;
+			}
+		}
+		if(shift_x<0)
+			shift_x=margin;
+		else if(shift_y<0)
+			shift='-1 1 0'*margin;
+		// [2026-12-14] Komi - Narrow variants use the 56-unit player hull below the pillar's wider band.
+		else if(self.size_x<=32 && !shift_z)
+			shift_z=56;
+		else
+			break;
+	}
+	if(overlap)
+	{
+		traceline(route_start,route_end,TRUE,self);
+		if(trace_startsolid || trace_allsolid || trace_fraction<1)
+			return FALSE;
+	}
+	return TRUE;
+}
+
 /*
 =====================================================
 entity riderpath_findbest(entity subject_path)
@@ -914,8 +965,11 @@ float next,position,bestdist,lastdist;
 			lastdist=vlen(self.goalentity.origin-found.origin);
 			if(lastdist<bestdist)
 			{
-				best_path=found;
-				bestdist=lastdist;
+				if(eidolon_path_clear(self.origin,found.origin))
+				{
+					best_path=found;
+					bestdist=lastdist;
+				}
 			}
 		}
 	}
