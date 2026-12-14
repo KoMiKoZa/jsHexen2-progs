@@ -802,7 +802,7 @@ float dot;
 	}
 	else if(dot<-0.3)
 	{
-		self.angle_ofs_y=-90;
+		self.angle_ofs_y=90;
 		if(action>=MEDUSA_HEADBUTT)
 			self.think=medusa_attack_left;
 		else if(action==MEDUSA_RATTLE)
