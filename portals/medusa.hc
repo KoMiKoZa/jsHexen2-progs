@@ -554,6 +554,23 @@ void MedusaHeadDying () [++ 46 .. 105]
 		return;
 	}
 
+	// [2026-12-15] Bounce physics stops the head only on a floor (normal z above 0.7). In a crease
+	// of two steep faces it never lands, so it spun through these frames forever and never faded.
+	// A cycle is 3 s and the highest throw lands in about 3; after two cycles still moving, stop it
+	// where it is.
+	if(self.velocity=='0 0 0')
+		self.cnt=0;
+	else if(cycle_wrapped)
+	{
+		self.cnt+=1;
+		if(self.cnt>=2)
+		{
+			self.velocity='0 0 0';
+			self.avelocity='0 0 0';
+			self.flags(+)FL_ONGROUND;
+		}
+	}
+
 	if(self.velocity=='0 0 0')
 	{
 		if(self.size!='6 6 6')
