@@ -35,6 +35,7 @@ void()SpiderMeleeBegin;
 void()spider_onwall_wait;
 float(entity targ , entity from)infront_of_ent;
 void(entity proj)mezzo_choose_roll;
+void() mezzo_run_loop;
 void()multiplayer_health;
 void()riderpath_init;
 void(float move_speed)riderpath_move;
@@ -801,7 +802,9 @@ string jsp_monstermovement (void)
 float ai_pursue(float dist)
 {
 	if (enemy_vis && self.enemy != world && self.goalentity == self.enemy && dist > 0)
-	if (self.think == self.th_run && self.attack_state == AS_STRAIGHT && self.movetype == MOVETYPE_STEP)
+	// [2026-12-16] Komi - A fresh chase can start in state zero, and the werecats switch to a second run cycle after their opening strides.
+	if ((self.think == self.th_run || self.think == mezzo_run_loop) && self.movetype == MOVETYPE_STEP)
+	if (!self.attack_state || self.attack_state == AS_STRAIGHT)
 	if ((self.flags & FL_ONGROUND) && !(self.flags & (FL_FLY | FL_SWIM | FL_PARTIALGROUND)))
 	if ((self.enemy.flags2 & FL_ALIVE) && cvar("pr_monstermovement"))
 		return pursue_enemy(dist, self.enemy);

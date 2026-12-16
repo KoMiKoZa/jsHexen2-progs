@@ -107,7 +107,6 @@ void() mezzo_block_wait;
 void() mezzo_jump;
 void() mezzo_roar;
 void() mezzo_in_air;
-void() mezzo_run_loop;
 void()mezzo_charge;
 
 void mezzo_idle_sound ()
