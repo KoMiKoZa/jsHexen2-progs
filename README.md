@@ -19,9 +19,10 @@ changes are optional redesigns, described below.
 ## Redesigns and jsHexen2
 
 In jsHexen2, a few mechanics have optional redesigns, marked **[JSH2 REDESIGN]** in the
-changelog. Each one is a switch, on by default. With a switch off, or on any other engine, that
-mechanic plays as in Raven's game apart from the bug fixes in the same code, which stay on either
-way. Where a fix makes a redesign's off state differ from Raven's, its changelog row says so.
+changelog. Advanced Monster Movement starts off. The other switches start on. With a switch
+off, or on another engine, that mechanic plays as in Raven's game apart from the bug fixes in
+the same code, which stay on either way. Where a fix changes the original behavior with a
+switch off, its changelog row says so.
 
 | Switch | What it covers |
 |---|---|
@@ -30,15 +31,19 @@ way. Where a fix makes a redesign's off state differ from Raven's, its changelog
 | `jsp_hammerreturn` | The Crusader's tomed hammer strikes what it passes through on the way back. |
 | `jsp_levelup` | Gaining a level shows one message with your class, new level, the health and mana gained and any new ability, and the console keeps it without the lines at the top of the screen. |
 | `jsp_loosedrops` | A killed monster throws each dropped item out separately instead of leaving one bag. |
+| `jsp_monstermovement` | Ground monsters can turn toward you as they run and steer around obstacles. Eidolon can take a detour along his arena paths. Off by default. |
 | `jsp_swimstrokes` | Swimming plays stroke sounds as you move, not only when you press jump, and one stroke never cuts off another. |
 | `jsp_tempestcharge` | The Tempest Staff's normal fire is a charge: letting go before full charge cancels the ball, held fire holds the charged pose between balls, letting go at full charge closes the staff, and the hum plays while charging instead of on the ball. |
 | `jsp_torchblaze` | The torch is a large light at full burn and drops to the original size for its last 7 seconds, and it can be refreshed only in the last 5 of those seconds. |
 
-Each switch is a `jsp_*` console variable that the program reads with `cvar()`. It also defines a
-marker function of the same name so that jsHexen2 lists the switch in the jsHexen2 Progs category
-of its Options menu. The markers for `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze`
+Each switch has a `jsp_*` console variable and a marker function of the same name.
+The marker adds the switch to Options > jsHexen2 Progs. The markers for `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze`
 are empty, and the engine supplies their label and tooltip; `jsp_baglist`, `jsp_golembox`,
-`jsp_hammerreturn`, `jsp_levelup` and `jsp_swimstrokes` return their own.
+`jsp_hammerreturn`, `jsp_levelup`, `jsp_monstermovement` and `jsp_swimstrokes` return their own.
+
+Advanced Monster Movement needs engine support too. The program checks
+`cvar("pr_monstermovement")` before using the extra pursuit argument or choosing a detour
+for Eidolon. Older jsHexen2 builds may list the switch but still use classic movement.
 
 Other engines do not register these variables, so `cvar()` returns 0 there and the mechanic
 behaves as in Raven's code, the same as switching it off in jsHexen2.
@@ -70,7 +75,7 @@ Nothing calls the function; jsHexen2 reads the text from the compiled progs. Kee
   An empty `void jsp_mymod_bigjump (void) {}` also works and shows a readable form of the name
   as the label.
 - A name is `jsp_` followed by up to 27 letters, digits and underscores, 31 characters in all.
-- Labels are cut at 24 characters and tooltips at 256. `"Label||off"` starts off without a tooltip.
+- Labels are cut at 25 characters and tooltips at 256. `"Label||off"` starts off without a tooltip.
 - A switch belongs to its name, not to your mod, so put your mod's name in it. Two mods that
   declare `jsp_bigjump` share one setting.
 - `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze` belong to the engine: jsHexen2
@@ -145,10 +150,11 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 81 game fixes, 9 Raven HCC fixes, 8 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 81 game fixes, 9 Raven HCC fixes, 9 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `12f6a5e` | 2026-12-16 | Advanced Monster Movement | **[JSH2 REDESIGN]** Off by default. In staged Blackmarsh saves an archer turned toward a moving player while running and followed a barrier without repeatedly turning left and right. It could take longer to reach attack range. On eidolon, when the player stepped behind a pillar, Eidolon took a linked detour and regained sight. He kept guarding with the switch off. |
 | `21c03d7`, `d43168a` | 2026-12-15 | Sideways pushes from lifts and plates | A lift or pressure plate moving straight up or down could push its load east. In staged saves, neither egypt5 barrel drifted sideways as the plates sank, and the head on the egypt1 lift rode straight down and back up. Found through Storm Over Thyrion. |
 | `ac72b7e` | 2026-12-14 | Medusa's first snake | Another entity's tilt could throw Medusa's first snake off-center. In staged saves on romeric1, it now starts 12 units above the midpoint between the two side snakes. Both side snakes kept their original positions and aim. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
 | `963297d` | 2026-12-14 | Medusa's left headbutt | Medusa could lunge left but hit something on her right. In staged saves on romeric1, her left headbutt now hits the player even with a wall on her right. Her forward and right headbutts still hit. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
