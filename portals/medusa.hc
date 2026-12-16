@@ -554,8 +554,29 @@ void MedusaHeadDying () [++ 46 .. 105]
 		return;
 	}
 
+	// [2026-12-16] A head wedged between steep faces can keep its speed without going
+	// anywhere. Give it two full cycles (60 frames each) within 4 units of one spot.
+	// Check every frame so a long low-gravity throw can't use up the timeout in flight.
+	if(self.velocity!='0 0 0')
+	{
+		if(!self.cnt||vlen(self.origin-self.pos1)>4)
+		{
+			self.pos1=self.origin;
+			self.cnt=2*60;
+		}
+		else
+			self.cnt-=1;
+		if(!self.cnt)
+		{
+			self.velocity='0 0 0';
+			self.avelocity='0 0 0';
+			self.flags(+)FL_ONGROUND;
+		}
+	}
+
 	if(self.velocity=='0 0 0')
 	{
+		self.cnt=0;
 		if(self.size!='6 6 6')
 			setsize (self, '-3 -3 -3', '3 3 3');
 		if(!self.aflag)
