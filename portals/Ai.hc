@@ -328,6 +328,11 @@ float		ideal, move;
 
 void() HuntTarget =
 {
+	if (self.classname == "monster_eidolon")
+	{
+		self.monster_last_seen = '0 0 0';
+		self.monster_check = FALSE;
+	}
 	self.goalentity = self.enemy;
 	self.think = self.th_run;
 //	self.ideal_yaw = vectoyaw(self.enemy.origin - self.origin);
@@ -787,9 +792,26 @@ void ai_lost_enemy ()
 	}
 }
 
+// [2026-12-16] Komi - [JSH2 REDESIGN] Keep authored movement and every one-argument movetogoal call on the classic path.
+string jsp_monstermovement (void)
+{
+	return "Advanced Monster Movement|Ground monsters turn toward you more smoothly and steer around obstacles. Eidolon can take a detour around a pillar. Off restores classic pursuit.|off";
+}
+
+float ai_pursue(float dist)
+{
+	if (enemy_vis && self.enemy != world && self.goalentity == self.enemy && dist > 0)
+	if (self.think == self.th_run && self.attack_state == AS_STRAIGHT && self.movetype == MOVETYPE_STEP)
+	if ((self.flags & FL_ONGROUND) && !(self.flags & (FL_FLY | FL_SWIM | FL_PARTIALGROUND)))
+	if ((self.enemy.flags2 & FL_ALIVE) && cvar("pr_monstermovement"))
+		return pursue_enemy(dist, self.enemy);
+	return movetogoal(dist);
+}
+
 void(float dist) ai_run =
 {
-	
+entity previous_enemy;
+
 	MonsterCheckContents();
 	
 	movedist = dist;
@@ -827,6 +849,25 @@ void(float dist) ai_run =
 
 // check knowledge of enemy
 	enemy_vis = visible(self.enemy);
+	// [2026-12-16] Komi - [JSH2 REDESIGN] Remember only what Eidolon saw, and discard the detour delay on load without losing that sighting.
+	if (self.classname == "monster_eidolon")
+	{
+		if (self.stats_restored)
+		{
+			self.monster_check = 0;
+			self.stats_restored = FALSE;
+		}
+		if (!cvar("pr_monstermovement") || self.goalentity != self.enemy || self.movetype != MOVETYPE_NONE)
+		{
+			self.monster_last_seen = '0 0 0';
+			self.monster_check = FALSE;
+		}
+		else if (enemy_vis)
+		{
+			self.monster_last_seen = self.enemy.origin;
+			self.monster_check = FALSE;
+		}
+	}
 	if (enemy_vis)
 	{
 		self.search_time = time + 5;
@@ -840,14 +881,25 @@ void(float dist) ai_run =
 	{
 		if(coop)
 		{
+			previous_enemy = self.enemy;
 			if(!FindTarget(TRUE))
+			{
 				if(self.model=="models/spider.mdl")
 				{
 					if(random()<0.5)
 						SetNextWaypoint();
 				}
-				else 
+				else
 					SetNextWaypoint();
+			}
+			// [2026-12-16] Komi - FindTarget can spot another player without calling HuntTarget, so switch only an active chase and leave scripted goals alone.
+			else if (self.classname == "monster_eidolon" && self.movetype == MOVETYPE_NONE)
+			if (self.enemy != previous_enemy && self.goalentity == previous_enemy && cvar("pr_monstermovement"))
+			{
+				self.goalentity = self.enemy;
+				self.monster_last_seen = self.enemy.origin;
+				self.monster_check = 0;
+			}
 		}
 		if(self.mintel)
 			if(self.model=="models/spider.mdl")
@@ -905,7 +957,7 @@ void(float dist) ai_run =
 		else if(self.think==eidolon_guarding)
 			self.th_run();
 	}
-	else if(!movetogoal(dist))
+	else if(!ai_pursue(dist))
 	{
 		if(trace_ent.solid==SOLID_BSP&&trace_fraction<1)
 		{

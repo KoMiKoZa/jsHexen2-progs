@@ -640,6 +640,8 @@ entity found;
 	if(cycle_wrapped)
 	{
 		self.scale=2.55;
+		self.monster_last_seen='0 0 0';
+		self.monster_check=FALSE;
 		self.rider_path_distance=64;
 		self.weapon=0;
 		self.health=10000;
