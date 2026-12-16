@@ -101,7 +101,6 @@ $frame walk16
 void archer_run(void);
 void archer_stand(void);
 void archerredraw(void);
-void archerdraw(void);
 void archerdrawhold(void);
 void archermissile(void);
 void archer_check_defense(void);
