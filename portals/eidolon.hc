@@ -786,7 +786,7 @@ void eidolon_pain () [++ $painA1 .. $painA9]
 
 void eidolon_check_fake (entity attacker,float total_damage)
 {
-float pain_chance;
+float pain_chance, fake_death;
 	if(self.controller.flags2&FL_ALIVE||self.scale<1)
 	{//orb alive or still small
 		self.dmg+=self.max_health-self.health;
@@ -811,12 +811,14 @@ float pain_chance;
 	if(self.movetype!=MOVETYPE_NONE)
 		return;
 
-	if(self.pain_finished>time)
+	// [2026-12-17] On Nightmare each hit renews the pain delay, so steady damage could keep Eidolon small forever.
+	fake_death = self.dmg>=2000 && self.scale<1;
+	if(self.pain_finished>time && !(skill>=3 && fake_death))
 		return;
 
 	self.pain_finished=time+3+skill;
 
-	if(self.dmg>=2000&&self.scale<1)
+	if(fake_death)
 	{
 		self.flags(+)FL_GODMODE;	// [2026-06-12] jsH2+ untouchable through fake-die + grow
 						// (removed again when the post-grow roar finishes)
