@@ -796,18 +796,22 @@ void ai_lost_enemy ()
 // [2026-12-16] Komi - [JSH2 REDESIGN] Keep authored movement and every one-argument movetogoal call on the classic path.
 string jsp_monstermovement (void)
 {
-	return "Advanced Monster Movement|Ground monsters turn toward you more smoothly and steer around obstacles. Eidolon can take a detour around a pillar. Off restores classic pursuit.";
+	return "Advanced Monster Movement|Ground monsters turn toward you more smoothly and look for a way around obstacles or down stairs. Eidolon can take a detour around a pillar. Off restores classic pursuit.";
 }
 
 float ai_pursue(float dist)
 {
-	if (enemy_vis && self.enemy != world && self.goalentity == self.enemy && dist > 0)
+	if (self.enemy != world && self.goalentity == self.enemy && dist > 0)
 	// [2026-12-16] Komi - A fresh chase can start in state zero, and the werecats switch to a second run cycle after their opening strides.
 	if ((self.think == self.th_run || self.think == mezzo_run_loop) && self.movetype == MOVETYPE_STEP)
 	if (!self.attack_state || self.attack_state == AS_STRAIGHT)
 	if ((self.flags & FL_ONGROUND) && !(self.flags & (FL_FLY | FL_SWIM | FL_PARTIALGROUND)))
 	if ((self.enemy.flags2 & FL_ALIVE) && cvar("pr_monstermovement"))
-		return pursue_enemy(dist, self.enemy);
+	{
+		if (enemy_vis)
+			return pursue_enemy(dist, self.enemy);
+		return pursue_enemy(dist, world);
+	}
 	return movetogoal(dist);
 }
 

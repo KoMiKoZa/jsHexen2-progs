@@ -139,7 +139,7 @@ float RewindFrame(float start, float end) : 65;
 void setclass(entity e, float value) : 66;
 
 float movetogoal(float step) : 67;
-// [2026-12-16] Komi - Only visible pursuit passes a second argument to the existing movement builtin.
+// [2026-12-17] Komi - Pass world to finish a detour without tracking an enemy hidden behind cover.
 float pursue_enemy(float step, entity pursuit_target) : 67;
 
 // For files in demo and retail version.
