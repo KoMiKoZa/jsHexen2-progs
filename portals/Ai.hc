@@ -134,7 +134,7 @@ void spawntestmarker(vector org, float life, float skincolor)
 		thinktime newmis : life;
 }
 
-float visible2ent (entity targ, entity forent)
+float sight_trace (entity targ, entity forent, float detected)
 {
 vector	spot1, spot2;
 entity oself;
@@ -182,6 +182,8 @@ entity oself;
 
 	if (trace_fraction == 1)
 	{
+		if (detected)
+			return TRUE;
 		if(forent.flags&FL_MONSTER)
 		{
 			oself=self;
@@ -206,6 +208,11 @@ entity oself;
 	}
 
 	return FALSE;
+}
+
+float visible2ent (entity targ, entity forent)
+{
+	return sight_trace(targ,forent,FALSE);
 }
 
 /*
@@ -370,6 +377,37 @@ void() FoundTarget =
 	HuntTarget ();
 };
 
+// [2026-12-17] Komi - [JSH2 REDESIGN] Make exposed players easier to spot without changing how monsters aim.
+string jsp_monsterdetection (void)
+{
+	return "Advanced Detection|Monsters spot exposed players more quickly at close and medium range. Darkness can delay detection briefly. Attacks draw attention. Assassin concealment still works. Off restores classic detection.";
+}
+
+float hidden_player (entity targ)
+{
+	if (targ.classname != "player")
+		return FALSE;
+	return (targ.flags & FL_NOTARGET) || (targ.effects & EF_NODRAW) || (targ.artifact_active & ART_INVISIBILITY);
+}
+
+float detect_exposed_player (entity targ, float r)
+{
+float phase;
+	if (targ.classname != "player" || !(targ.flags & FL_CLIENT))
+		return FALSE;
+	if (targ.frozen > 0 || (targ.drawflags & (DRF_TRANSLUCENT | MLS_MASKIN)))
+		return FALSE;
+	if (r == RANGE_MELEE || self.classname == "monster_mezzoman")
+		return TRUE;
+	if (targ.last_attack > 0 && targ.last_attack <= time && targ.last_attack > time - 3)
+		return TRUE;
+
+	// [2026-12-17] Komi - Stagger checks by position and guarantee at least half a second per second in darkness without adding save fields.
+	phase = time + self.origin_x / 2048 + self.origin_y / 3072;
+	phase -= floor(phase);
+	return phase < 0.5 + targ.light_level / 150;
+}
+
 /*
 ===========
 FindTarget
@@ -390,7 +428,7 @@ slower noticing monsters.
 float(float dont_hunt) FindTarget =
 {
 entity	client;
-float		r;
+float		r, detected;
 
 // if the first spawnflag bit is set, the monster will only wake up on
 // really seeing the player, not another monster getting angry
@@ -405,13 +443,19 @@ float		r;
 	// enemy is dead (or none), skip it and search clients as usual. Vanilla took it
 	// anyway: idle imps flipped onto a dead player's corpse and back for up to 1 s, and
 	// with both enemies world the equality below returned TRUE, so ai_walk skipped its move.
+	client = world;
 	if (sight_entity_time >= time&&sight_entity!=world&&(sight_entity.enemy.flags2 & FL_ALIVE))
 	{
 		client = sight_entity;
-		if (client.enemy == self.enemy)
+		// [2026-12-17] Komi - A hidden teammate must not prevent a direct check for another player in co-op.
+		if (self.flags & FL_MONSTER)
+			if (cvar("jsp_monsterdetection"))
+				if (hidden_player(client.enemy))
+					client = world;
+		if (client != world && client.enemy == self.enemy)
 			return TRUE;
 	}
-	else
+	if (!client)
 	{
 		client = checkclient ();
 		if (!client)
@@ -431,13 +475,17 @@ float		r;
 	if (r == RANGE_FAR)
 		return FALSE;
 
-	if(!visibility_good(client,5))
-	{
-//		dprint("Monster has low visibility on ");
-//		dprint(client.netname);
-//		dprintf("(%s)\n",client.visibility);
-		return FALSE;
-	}
+	detected = FALSE;
+	if (self.flags & FL_MONSTER)
+		if (cvar("jsp_monsterdetection"))
+		{
+			if (hidden_player(client))
+				return FALSE;
+			detected = detect_exposed_player(client,r);
+		}
+	if (!detected)
+		if (!visibility_good(client,5))
+			return FALSE;
 
 	if(self.think!=spider_onwall_wait)
 		if (r == RANGE_NEAR)
@@ -451,7 +499,7 @@ float		r;
 				return FALSE;
 		}
 	
-	if (!visible (client))
+	if (!sight_trace(client,self,detected))
 		return FALSE;
 
 //
