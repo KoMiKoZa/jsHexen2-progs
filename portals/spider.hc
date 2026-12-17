@@ -689,7 +689,7 @@ vector eye, normal, feet, start;
 	// [2026-12-17] Komi - The ground pause threshold is always positive. Its negative value stores the crawl deadline across saves.
 	self.spiderGoPause = 0 - (time + 1.6);
 	self.think = SpiderRun;
-	thinktime self : 0.05;
+	thinktime self : SPIDER_FRAME_TIME;
 	sound(self, CHAN_VOICE, "spider/pain.wav", 1, ATTN_NORM);
 	return TRUE;
 }
@@ -742,7 +742,7 @@ vector next, start, end;
 	}
 	start = spider_launch_origin(self.origin, self.movedir);
 	next = self.origin;
-	next_z += 4 + self.speed * 0.5;
+	next_z += 2 + self.speed * 0.25;
 	if (next_z >= self.pos2_z + 14)
 		next_z = self.pos2_z + 14;
 	end = spider_launch_origin(next, self.movedir);
@@ -784,7 +784,7 @@ vector next, start, end;
 	setorigin(self, next);
 	if (self.frame == $swalk1 || self.frame == $swalk9)
 		spider_noise();
-	thinktime self : 0.05;
+	thinktime self : SPIDER_FRAME_TIME;
 	walkmove(0, 0, FALSE);
 }
 
@@ -833,7 +833,7 @@ float distance;
 	self.angles_y = vectoyaw(self.movedir * -1);
 	self.spiderGoPause = 0 - (time + 3);
 	self.think = SpiderClimbUp;
-	thinktime self : 0.05;
+	thinktime self : SPIDER_FRAME_TIME;
 }
 
 // [2026-12-17] Komi - Check floor support on both legs so a gap on the way to the corner cannot veto a safe climb.
@@ -905,7 +905,7 @@ float rise, wallTime, run;
 		return FALSE;
 	run = vlen(foot - self.origin);
 	wallTime = vlen(self.enemy.origin - ledge);
-	wallTime = (run + wallTime) * SPIDER_FRAME_TIME / self.speed + rise * 0.05 / (4 + self.speed * 0.5);
+	wallTime = (run + wallTime) * SPIDER_FRAME_TIME / self.speed + rise * SPIDER_FRAME_TIME / (2 + self.speed * 0.25);
 	if (SpiderFasterWalk(foot, side * 64, wallTime))
 		return -1;
 	if (SpiderFasterWalk(foot, side * -64, wallTime))
@@ -1020,7 +1020,7 @@ vector feet;
 	self.pos2 = start;
 	SpiderSurfaceTurn(normal, along);
 	self.think = SpiderSurfaceRun;
-	thinktime self : 0.05;
+	thinktime self : SPIDER_FRAME_TIME;
 	walkmove(0, 0, FALSE);
 }
 
@@ -1276,6 +1276,7 @@ float route;
 }
 
 
+// [2026-12-17] Komi - Turn a little on every walk pose so the legs keep moving as the spider changes surfaces.
 float spider_turn (float current, float wantedAngle)
 {
 float change;
@@ -1286,10 +1287,10 @@ float change;
 		change -= 360;
 	if (change < -180)
 		change += 360;
-	if (change > 24)
-		change = 24;
-	if (change < -24)
-		change = -24;
+	if (change > 12)
+		change = 12;
+	if (change < -12)
+		change = -12;
 	current += change;
 	if (current > 180)
 		current -= 360;
@@ -1351,7 +1352,7 @@ float distance;
 	}
 
 	// [2026-12-17] Komi - Sweep the takeoff space too, so the spider always has a place to fall if its next foothold is missing.
-	next = self.origin + normalize(along) * (4 + self.speed * 0.5);
+	next = self.origin + normalize(along) * (2 + self.speed * 0.25);
 	start = spider_launch_origin(self.origin, self.movedir);
 	end = spider_launch_origin(next, self.movedir);
 	tracearea(start, end, '-16 -16 0', '16 16 28', FALSE, self);
@@ -1370,7 +1371,7 @@ float distance;
 
 	if (self.frame == $swalk1 || self.frame == $swalk9)
 		spider_noise();
-	thinktime self : 0.05;
+	thinktime self : SPIDER_FRAME_TIME;
 	// [2026-12-17] Komi - Relink at the tested position so crossing a trigger can still hurt or teleport the spider.
 	walkmove(0, 0, FALSE);
 }
