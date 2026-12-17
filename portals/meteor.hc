@@ -667,7 +667,6 @@ void meteor_power_fire (void)
 	// [2026-12-17] Komi - Keep the tornado cycle running between shots without flashing the idle pose.
 	if(self.wfs==WF_CYCLE_WRAPPED && !(self.button0 && self.greenmana>=20 && (self.artifact_active&ART_TOMEOFPOWER)))
 	{
-		self.weaponframe_cnt=0;
 		self.last_attack=time;
 		meteor_ready_loop();
 	}
@@ -695,9 +694,8 @@ void meteor_fire (void)
 
 void() Cru_Met_Attack =
 {
-	// [2026-11-14] jsH2+ the tomed shot sets no cooldown, so W_Attack calls this every server frame while fire is held;
-	// its "thinktime self : 0" would step the cycle once per server frame, and the think chain already drives it.
-	if(self.th_weapon==meteor_power_fire)
+	// [2026-12-17] Komi - A held button can restart the attack during a saved game redraw, before the tornado recovery has elapsed.
+	if(self.th_weapon==meteor_power_fire || self.weaponframe_cnt>time)
 		return;
 	if(self.artifact_active&ART_TOMEOFPOWER)
 		self.th_weapon=meteor_power_fire;
@@ -708,6 +706,7 @@ void() Cru_Met_Attack =
 
 void meteor_ready_loop (void)
 {
+	self.weaponframe_cnt=0;
 	self.weaponframe = $idle;
 	self.th_weapon=meteor_ready_loop;
 }
