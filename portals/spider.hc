@@ -794,6 +794,13 @@ vector start, delta;
 float distance;
 	self.think = SpiderRun;
 	thinktime self : SPIDER_FRAME_TIME;
+	// [2026-12-18] Komi - A push parallel to the wall normal leaves movedir unchanged, but must still interrupt the approach.
+	if (vlen(self.velocity) > 1)
+	{
+		self.monster_stage = 0;
+		self.monster_duration = time + 0.2;
+		return;
+	}
 	if (!SpiderRouteValid() || time > self.monster_duration)
 		return;
 	MonsterCheckContents();
@@ -910,6 +917,8 @@ float rise, wallTime, run;
 		return -1;
 	if (SpiderFasterWalk(foot, side * -64, wallTime))
 		return -1;
+	self.velocity = '0 0 0';
+	self.spiderActiveCount = 0;
 	self.pos1 = feet;
 	self.pos2 = ledge;
 	self.movedir = normal;
@@ -1121,6 +1130,43 @@ vector along, next, normal, delta;
 	SpiderSurfaceGrip(next, normal, along);
 }
 
+// [2026-12-18] Komi - A small drop onto a slope can leave one foot beyond the step limit even though the entire landing is dry and close.
+float SpiderLowFloor (vector spot)
+{
+	traceline(spot + '0 0 1', spot - '0 0 36', FALSE, self);
+	return !trace_startsolid && !trace_allsolid && !trace_inwater && trace_fraction < 1 &&
+		trace_ent == world && trace_plane_normal_z > 0.7 && pointcontents(trace_endpos + '0 0 1') == CONTENT_EMPTY;
+}
+
+float SpiderLipStep (vector delta)
+{
+vector facing, next, lipEnd, corner;
+float moved;
+	if (self.groundentity != world || self.waterlevel > 0 || self.flags & FL_PARTIALGROUND ||
+		vlen(self.velocity) > 1 || vlen(delta) < 40)
+		return FALSE;
+	facing = '0 0 0';
+	facing_y = vectoyaw(delta);
+	makevectors(facing);
+	next = self.origin + v_forward * self.speed;
+	lipEnd = self.origin + v_forward * 40;
+	if (!SpiderClear(self.origin, lipEnd) || !SpiderLowFloor(lipEnd) || !SpiderLowFloor(next))
+		return FALSE;
+	corner = self.maxs;
+	corner_z = 0;
+	if (!SpiderLowFloor(next + corner) || !SpiderLowFloor(next - corner))
+		return FALSE;
+	corner_x = 0 - corner_x;
+	if (!SpiderLowFloor(next + corner) || !SpiderLowFloor(next - corner))
+		return FALSE;
+
+	// [2026-12-18] Komi - Keep normal collision and trigger handling while crossing this one checked edge.
+	self.flags(+)FL_PARTIALGROUND;
+	moved = walkmove(facing_y, self.speed, FALSE);
+	self.flags(-)FL_PARTIALGROUND;
+	return moved;
+}
+
 void SpiderSurfaceApproach () [++ $swalk1..$swalk16]
 {
 vector delta, face;
@@ -1135,7 +1181,8 @@ float moved;
 	if (!(self.flags & FL_ONGROUND))
 		return;
 	delta = self.pos2 - self.origin;
-	if (fabs(delta_z) > 2)
+	// [2026-12-18] Komi - Follow a shallow descent to the chosen wall even if the lip hides the player on the way.
+	if (delta_z < -2 || delta_z > 36)
 		return;
 	delta_z = 0;
 	if (vlen(delta) > self.speed)
@@ -1145,13 +1192,18 @@ float moved;
 		self.think = SpiderSurfaceApproach;
 		face = self.movedir;
 		moved = walkmove(vectoyaw(delta), self.speed, FALSE);
+		if (!moved && self.think == SpiderSurfaceApproach)
+			moved = SpiderLipStep(delta);
 		if ((!moved || self.movedir != face || vlen(self.velocity) > 1) && self.think == SpiderSurfaceApproach)
 		{
 			self.think = SpiderRun;
+			self.monster_stage = -3;
 			self.monster_duration = time + 0.2;
 		}
 		return;
 	}
+	// [2026-12-18] Komi - Test the actual height of the foothold before attaching, so a change of floor cannot lift the spider.
+	self.pos2_z = self.origin_z;
 	if (vlen(self.velocity) > 1 || !SpiderClear(self.origin, self.pos2))
 		return;
 	if (spider_path(2, self.speed, self.pos2, self.movedir, self.pos1) == '0 0 0')
@@ -1163,7 +1215,7 @@ float moved;
 	SpiderSurfaceGrip(self.pos2, self.movedir, self.pos1);
 }
 
-float SpiderSurfacePlan ()
+float SpiderSurfacePlan (float retry)
 {
 vector along, next, normal, side, delta;
 float cost, jump;
@@ -1172,7 +1224,11 @@ float cost, jump;
 	if (self.waterlevel > 0 || (self.flags & FL_PARTIALGROUND))
 		return FALSE;
 	jump = self.jump_flag <= time;
-	along = spider_path(jump, self.speed, self.origin, '0 0 1', '0 0 0');
+	// [2026-12-18] Komi - A failed approach costs extra on the next search only, so a clear alternative can win.
+	if (retry)
+		along = spider_path(jump, self.speed, self.origin, '0 0 -1', self.pos2);
+	else
+		along = spider_path(jump, self.speed, self.origin, '0 0 1', '0 0 0');
 	if (along == '0 0 0')
 		return FALSE;
 	next = trace_endpos;
@@ -1203,6 +1259,9 @@ float cost, jump;
 		return -1;
 	if (SpiderFasterWalk(next, side * -64, cost))
 		return -1;
+	// [2026-12-18] Komi - Grounded walkers retain landing velocity. Start a fresh approach at rest so new pushes still interrupt it.
+	self.velocity = '0 0 0';
+	self.spiderActiveCount = 0;
 	self.pos1 = along;
 	self.pos2 = next;
 	self.movedir = normal;
@@ -1216,7 +1275,7 @@ float cost, jump;
 float SpiderTryClimb ()
 {
 vector delta, normal, face, side;
-float route;
+float route, retry;
 	if (!(self.flags & FL_ONGROUND) || self.movetype != MOVETYPE_STEP || self.speed <= 0 ||
 		self.enemy.classname != "player" || self.controller != world || self.teleport_time > time)
 		return FALSE;
@@ -1243,6 +1302,7 @@ float route;
 	}
 	if (self.enemy.origin_z - self.origin_z < 32)
 		return FALSE;
+	retry = self.monster_stage == -3 && time < self.monster_duration + 0.5;
 	self.monster_stage = 0;
 	self.monster_duration = time + 0.2;
 	delta = self.enemy.origin - self.origin;
@@ -1251,7 +1311,7 @@ float route;
 		return FALSE;
 	if (cvar("pr_spiderpath"))
 	{
-		route = SpiderSurfacePlan();
+		route = SpiderSurfacePlan(retry);
 		if (route)
 			return route > 0;
 	}
@@ -1788,6 +1848,10 @@ void SpiderPauseInit(void)
 
 void SpiderPause(void) [++ $swait1..$swait26]
 {
+	// [2026-12-18] Komi - Give a visible elevated target one early route check during a pause, leaving ordinary pauses intact.
+	if (self.th_save == SpiderRun && self.spiderPauseCount == 2 && self.enemy.origin_z - self.origin_z >= 32)
+		if (SpiderTryClimb())
+			return;
 	if((self.spiderPauseCount += 1) > self.spiderPauseLength)
 	{
 		self.think = self.th_save;
