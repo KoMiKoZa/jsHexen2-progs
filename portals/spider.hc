@@ -226,10 +226,10 @@ float r;
 	sound(self, CHAN_BODY, self.noise, random(0.7, 1), ATTN_NORM);
 }
 
-// [2026-12-17] Komi - [JSH2 REDESIGN] Let a waiting spider close in along its perch before it jumps.
+// [2026-12-17] Komi - [JSH2 REDESIGN] Let spiders climb to a ledge or close in along an ambush perch.
 string jsp_spiderclimbing (void)
 {
-	return "Spider Climbing|Ambush spiders can crawl along a flat wall or ceiling toward you before they pounce. Triggered ambushes and ground spiders keep their usual attacks.|off";
+	return "Spider Climbing|Spiders can take a shortcut up a wall to reach your ledge. Ambush spiders can also crawl along a flat wall or ceiling before they pounce.|off";
 }
 
 // [2026-12-17] Komi - The model's feet rest on the surface, but the crouch hull needs a clear 32 by 32 by 28 space to launch.
@@ -313,10 +313,18 @@ void SpiderLatchWindup ();
 void SpiderLatchRecover ();
 void SpiderJumpTouch ();
 
+float SpiderHolding (entity bug)
+{
+	if (bug.think == SpiderLatchHold)
+		return TRUE;
+	return bug.movetype == MOVETYPE_NONE && bug.abslight &&
+		(bug.think == SpiderMeleeBegin || bug.think == SpiderMelee || bug.think == SpiderMeleeEnd);
+}
+
 // [2026-12-17] Komi - Keep Raven's save layout. Players have no patrol route, so path_last links the spider and monster_duration times immunity.
 float SpiderLatched (entity host)
 {
-	return host.path_last != world && host.path_last.owner == host && host.path_last.think == SpiderLatchHold;
+	return host.path_last != world && host.path_last.owner == host && SpiderHolding(host.path_last);
 }
 
 // [2026-12-17] Komi - Raven's chase camera clears the eye offset and positions its camera from the projectile origin instead.
@@ -415,11 +423,11 @@ entity bug;
 	T_Damage(bug, flame, flame, amount);
 }
 
-// [2026-12-17] Komi - Follow the victim on the server for other players and keep one damage schedule through camera changes and saves.
-void SpiderLatchHold ()
+// [2026-12-17] Komi - Keep the grip moving with the victim even when the ordinary bite sequence chains several attacks.
+float SpiderLatchAnchor ()
 {
 entity host;
-float elapsed, reach, bite;
+float elapsed, reach;
 vector yaw;
 	host = self.owner;
 	if (host == world || host.path_last != self)
@@ -429,13 +437,13 @@ vector yaw;
 		self.movetype = MOVETYPE_TOSS;
 		self.think = SpiderLatchRecover;
 		thinktime self : 0.03;
-		return;
+		return FALSE;
 	}
 	if (!cvar("jsp_spiderlatch") || SpiderProtected(host) || time >= self.monster_duration ||
 		self.health <= 0 || self.frozen > 0)
 	{
 		SpiderReleasePlayer(host, 200);
-		return;
+		return FALSE;
 	}
 	elapsed = time + 3 - self.monster_duration;
 	yaw = '0 0 0';
@@ -445,32 +453,34 @@ vector yaw;
 	self.angles_x = -90;
 	self.velocity = '0 0 0';
 	reach = 8;
-	self.frame = $sjump9;
 	if (elapsed < 0.16)
-	{
 		reach = 28 - elapsed * 125;
-		self.frame = $sjump7;
-	}
-	else if (elapsed > 2.65)
-	{
-		reach += (elapsed - 2.65) * 46;
-		self.frame = $sjump7;
-	}
-	else if (floor(elapsed * 6) & 1)
-		self.frame = $sjump8;
-	bite = elapsed - 1;
-	if (elapsed > 1.5)
-		bite = elapsed - 2.5;
-	if (bite >= -0.24 && bite < 0.15)
-		self.frame = $sbite7 + floor(bite * 20);
 	setorigin(self, SpiderFace(host) + v_forward * reach + '0 0 2');
-	thinktime self : 0.025;
-	if ((!self.monster_stage && elapsed >= 1) || (self.monster_stage == 1 && elapsed >= 2.5))
+	return TRUE;
+}
+
+void SpiderLatchHold ()
+{
+	if (!SpiderLatchAnchor())
+		return;
+	// [2026-12-17] Komi - Rest at the end of the pull before handing the animation to the same melee functions as a ground spider.
+	if (time < self.monster_duration - 2.8)
+		self.frame = $swait26;
+	else
 	{
-		self.monster_stage += 1;
-		sound(self, CHAN_VOICE, "spider/bite.wav", 1, ATTN_NORM);
-		T_Damage(host, self, self, 5);
+		if (self.frame < $swait1 || self.frame >= $swait25)
+		{
+			self.frame = $swait1;
+			self.last_attack = time;
+		}
+		else if (time >= self.last_attack + 0.1)
+		{
+			self.frame += 1;
+			self.last_attack = time;
+			self.think = SpiderMeleeBegin;
+		}
 	}
+	thinktime self : SPIDER_FRAME_TIME;
 }
 
 void SpiderLatchTouch ()
@@ -520,7 +530,7 @@ float index, frontGap;
 	self.angles_y = host.v_angle_y;
 	self.angles_z = 0;
 	self.think = SpiderLatchHold;
-	self.frame = $sjump7;
+	self.frame = $swait26;
 	thinktime self : 0;
 	SpiderStopWeapon(host);
 }
@@ -601,6 +611,7 @@ float distance;
 	self.jump_flag = time + 7;
 	self.last_attack = time;
 	self.frame = $sjump1;
+	self.monster_stage = 0;
 	self.think = SpiderLatchWindup;
 	self.monster_duration = time + 0.45;
 	sound(self, CHAN_VOICE, "spider/pain.wav", 1, ATTN_NORM);
@@ -611,14 +622,14 @@ float distance;
 // [2026-12-17] Komi - Retargeting must not skip the think that restores a released spider's ordinary movement.
 float SpiderBusy (entity bug)
 {
-	return bug.think == SpiderLatchHold || bug.think == SpiderLatchRecover ||
+	return SpiderHolding(bug) || bug.think == SpiderLatchRecover ||
 		bug.think == SpiderLatchWindup || bug.think == SpiderLatchFlight;
 }
 
 // [2026-12-17] Komi - Transformations can replace a spider's think or remove it without calling its death function.
 void SpiderInterrupt (entity actor)
 {
-	if (actor.think == SpiderLatchHold)
+	if (SpiderHolding(actor))
 		SpiderReleasePlayer(actor.owner, 160);
 	else if (actor.flags & FL_CLIENT)
 		SpiderReleasePlayer(actor, 200);
@@ -637,10 +648,28 @@ void SpiderRepelled (entity bug)
 	}
 }
 
+void spider_attach (vector feet, vector normal)
+{
+vector extent, center;
+	self.movedir = normal;
+	self.use = monster_use;
+	self.goalentity = self.enemy;
+	self.velocity = '0 0 0';
+	self.view_ofs = normal * 12;
+	extent = '16 16 16';
+	if (self.spiderType & 1)
+		extent = '12 12 12';
+	center = normal * extent_x;
+	if (normal_z == 0 && extent_z > 14)
+		extent_z = 14;
+	setsize(self, center - extent, center + extent);
+	setorigin(self, feet);
+}
+
 // [2026-12-17] Komi - Some ambushes start partly inside the wall. Find the actual face from Raven's outward sight point first.
 float spider_grip (void)
 {
-vector eye, normal, feet, start, extent, center;
+vector eye, normal, feet, start;
 	if (!cvar("jsp_spiderclimbing") || !spider_prey())
 		return FALSE;
 	eye = self.origin + self.view_ofs;
@@ -656,19 +685,7 @@ vector eye, normal, feet, start, extent, center;
 	if (trace_startsolid || trace_allsolid || trace_fraction != 1)
 		return FALSE;
 
-	self.movedir = normal;
-	self.use = monster_use;
-	self.goalentity = self.enemy;
-	self.velocity = '0 0 0';
-	self.view_ofs = normal * 12;
-	extent = '16 16 16';
-	if (self.spiderType & 1)
-		extent = '12 12 12';
-	center = normal * extent_x;
-	if (normal_z == 0 && extent_z > 14)
-		extent_z = 14;
-	setsize(self, center - extent, center + extent);
-	setorigin(self, feet);
+	spider_attach(feet, normal);
 	// [2026-12-17] Komi - The ground pause threshold is always positive. Its negative value stores the crawl deadline across saves.
 	self.spiderGoPause = 0 - (time + 1.6);
 	self.think = SpiderRun;
@@ -676,6 +693,277 @@ vector eye, normal, feet, start, extent, center;
 	sound(self, CHAN_VOICE, "spider/pain.wav", 1, ATTN_NORM);
 	return TRUE;
 }
+
+// [2026-12-17] Komi - Sweep the same crouch hull the engine uses when the spider resumes walking or falls.
+float SpiderClear (vector start, vector end)
+{
+	tracearea(start, end, '-16 -16 0', '16 16 28', FALSE, self);
+	return !trace_startsolid && !trace_allsolid && trace_fraction == 1;
+}
+
+// [2026-12-17] Komi - The rim itself can hide the player mid-climb, so finish the tested route without tracking through the wall.
+float SpiderRouteValid ()
+{
+	vector normal;
+	normal = self.pos1 - self.pos2;
+	normal_z = 0;
+	if (self.teleport_time > time || vlen(normal - self.movedir * 19) > 0.1)
+		return FALSE;
+	if (!cvar("jsp_spiderclimbing") || self.enemy.classname != "player" || self.enemy.health <= 0 ||
+		hidden_player(self.enemy) || !(self.enemy.flags2 & FL_ALIVE) || (self.enemy.artifact_active & ARTFLAG_STONED))
+		return FALSE;
+	if (vlen(self.enemy.origin - self.monster_last_seen) > 96)
+		if (visible(self.enemy))
+			return FALSE;
+	return TRUE;
+}
+
+void SpiderClimbUp () [++ $swalk1..$swalk16]
+{
+vector next, start, end;
+	// [2026-12-17] Komi - A teleporter can move a climber without imparting velocity, so keep its destination and discard the old landing.
+	if (self.teleport_time > time || vhlen(self.origin - self.pos1) > 1 || self.origin_z > self.pos2_z + 14)
+	{
+		next = self.origin;
+		spider_detach();
+		setorigin(self, next);
+		self.angles_x = self.angles_z = 0;
+		self.spiderActiveCount = 0;
+		self.think = SpiderRun;
+		thinktime self : SPIDER_FRAME_TIME;
+		return;
+	}
+	if (!SpiderRouteValid() || time >= 0 - self.spiderGoPause || vlen(self.velocity) > 1)
+	{
+		spider_release(FALSE);
+		return;
+	}
+	start = spider_launch_origin(self.origin, self.movedir);
+	next = self.origin;
+	next_z += 4 + self.speed * 0.5;
+	if (next_z >= self.pos2_z + 14)
+		next_z = self.pos2_z + 14;
+	end = spider_launch_origin(next, self.movedir);
+	if (!SpiderClear(start, end))
+	{
+		spider_release(FALSE);
+		return;
+	}
+	if (next_z >= self.pos2_z + 14)
+	{
+		if (!SpiderClear(end, self.pos2))
+		{
+			spider_release(FALSE);
+			return;
+		}
+		spider_detach();
+		self.angles_x = self.angles_z = 0;
+		self.spiderActiveCount = 0;
+		self.think = SpiderRun;
+		self.monster_duration = 0;
+		setorigin(self, self.pos2);
+		self.flags(+)FL_ONGROUND;
+		thinktime self : SPIDER_FRAME_TIME;
+		walkmove(0, 0, FALSE);
+		return;
+	}
+	if (next_z < self.pos2_z)
+	{
+		traceline(next + self.movedir * 3, next - self.movedir * 3, TRUE, self);
+		if (trace_fraction == 1 || trace_startsolid || trace_ent != world || trace_plane_normal * self.movedir < 0.999)
+		{
+			spider_release(FALSE);
+			return;
+		}
+	}
+	else
+		self.angles_x = (self.pos2_z + 14 - next_z) * 6;
+	setorigin(self, next);
+	if (self.frame == $swalk1 || self.frame == $swalk9)
+		spider_noise();
+	thinktime self : 0.05;
+	walkmove(0, 0, FALSE);
+}
+
+void SpiderApproachWall () [++ $swalk1..$swalk16]
+{
+vector start, delta;
+float distance;
+	self.think = SpiderRun;
+	thinktime self : SPIDER_FRAME_TIME;
+	if (!SpiderRouteValid() || time > self.monster_duration)
+		return;
+	MonsterCheckContents();
+	if (!(self.flags & FL_ONGROUND))
+	{
+		self.think = SpiderApproachWall;
+		return;
+	}
+	start = spider_launch_origin(self.pos1, self.movedir);
+	delta = start - self.origin;
+	if (fabs(delta_z) > 2)
+		return;
+	delta_z = 0;
+	distance = vlen(delta);
+	if (distance > self.speed)
+	{
+		self.ideal_yaw = vectoyaw(delta);
+		ChangeYaw();
+		self.think = SpiderApproachWall;
+		if (!walkmove(vectoyaw(delta), self.speed, FALSE) && self.think == SpiderApproachWall)
+		{
+			// [2026-12-17] Komi - Let ordinary pursuit jump a gap and briefly remember the route if the landing is below the rim.
+			self.think = SpiderRun;
+			if (!self.monster_stage)
+				self.monster_stage = -1;
+		}
+		return;
+	}
+	if (!SpiderClear(self.origin, start))
+		return;
+	self.flags(-)FL_ONGROUND;
+	self.flags(-)FL_PARTIALGROUND;
+	self.flags(+)FL_FLY;
+	spider_attach(self.pos1, self.movedir);
+	self.angles = '90 0 0';
+	self.angles_y = vectoyaw(self.movedir * -1);
+	self.spiderGoPause = 0 - (time + 3);
+	self.think = SpiderClimbUp;
+	thinktime self : 0.05;
+}
+
+// [2026-12-17] Komi - Check floor support on both legs so a gap on the way to the corner cannot veto a safe climb.
+float SpiderWalkLeg (vector start, vector end)
+{
+vector delta, next;
+float steps;
+	delta = end - start;
+	delta_z = 0;
+	steps = ceil(vlen(delta) / 20);
+	if (steps > 0)
+		delta = delta * (1 / steps);
+	while (steps > 0)
+	{
+		next = start + delta;
+		tracearea(next + '0 0 18', next - '0 0 18', '-16 -16 0', '16 16 28', TRUE, self);
+		if (trace_fraction == 1 || trace_startsolid || trace_plane_normal_z < 0.7)
+			return FALSE;
+		start = trace_endpos;
+		steps -= 1;
+	}
+	return fabs(start_z - end_z) <= 18;
+}
+
+float SpiderFasterWalk (vector foot, vector side, float wallTime)
+{
+vector corner, delta;
+float walkTime;
+	corner = foot + side;
+	delta = self.enemy.origin - corner;
+	walkTime = vlen(corner - self.origin);
+	walkTime += vlen(delta);
+	walkTime = walkTime * SPIDER_FRAME_TIME / self.speed;
+	if (walkTime >= wallTime)
+		return FALSE;
+	if (!SpiderClear(self.origin, corner))
+		return FALSE;
+	if (!SpiderWalkLeg(self.origin, corner))
+		return FALSE;
+	return SpiderWalkLeg(corner, self.enemy.origin);
+}
+
+float SpiderWallRoute (vector face, vector normal, vector side)
+{
+vector feet, foot, ledge, above, high;
+float rise, wallTime, run;
+	feet = face + normal + '0 0 14';
+	foot = spider_launch_origin(feet, normal);
+	ledge = feet - normal * 19;
+	above = ledge;
+	above_z = self.enemy.origin_z + 12;
+	traceline(above, ledge, TRUE, self);
+	if (trace_fraction == 1 || trace_startsolid || trace_ent != world || trace_plane_normal_z != 1)
+		return FALSE;
+	ledge = trace_endpos;
+	rise = ledge_z - foot_z;
+	if (rise < 30 || rise > 256)
+		return FALSE;
+	high = foot;
+	high_z = ledge_z;
+	traceline(feet + normal * 3, feet - normal * 3, TRUE, self);
+	if (trace_startsolid || trace_fraction == 1 || trace_ent != world || trace_plane_normal * normal < 0.999)
+		return FALSE;
+	if (!SpiderClear(self.origin, foot))
+		return FALSE;
+	if (!SpiderClear(foot, high))
+		return FALSE;
+	if (!SpiderClear(high, ledge))
+		return FALSE;
+	run = vlen(foot - self.origin);
+	wallTime = vlen(self.enemy.origin - ledge);
+	wallTime = (run + wallTime) * SPIDER_FRAME_TIME / self.speed + rise * 0.05 / (4 + self.speed * 0.5);
+	if (SpiderFasterWalk(foot, side * 64, wallTime))
+		return -1;
+	if (SpiderFasterWalk(foot, side * -64, wallTime))
+		return -1;
+	self.pos1 = feet;
+	self.pos2 = ledge;
+	self.movedir = normal;
+	self.monster_last_seen = self.enemy.origin;
+	self.monster_duration = time + 0.5 + run * 0.05 / self.speed;
+	self.think = SpiderApproachWall;
+	thinktime self : SPIDER_FRAME_TIME;
+	return TRUE;
+}
+
+float SpiderTryClimb ()
+{
+vector delta, normal, face, side;
+float route;
+	if (!(self.flags & FL_ONGROUND) || self.movetype != MOVETYPE_STEP || self.speed <= 0 ||
+		self.enemy.classname != "player" || self.controller != world || self.teleport_time > time)
+		return FALSE;
+	if (!cvar("jsp_spiderclimbing"))
+		return FALSE;
+	if (self.monster_duration > time)
+	{
+		if (self.monster_stage != -1 || (self.flags & FL_PARTIALGROUND) || vlen(self.origin - self.pos1) > 80)
+			return FALSE;
+		self.monster_stage = -2;
+		if (!SpiderRouteValid())
+			return FALSE;
+		self.think = SpiderApproachWall;
+		thinktime self : SPIDER_FRAME_TIME;
+		return TRUE;
+	}
+	if (self.goalentity != self.enemy || self.enemy.origin_z - self.origin_z < 32)
+		return FALSE;
+	self.monster_stage = 0;
+	self.monster_duration = time + 0.2;
+	delta = self.enemy.origin - self.origin;
+	delta_z = 0;
+	if (vlen(delta) > 384 || !spider_prey())
+		return FALSE;
+	traceline(self.origin + '0 0 20', self.origin + delta + '0 0 20', TRUE, self);
+	if (trace_fraction == 1 || trace_startsolid || trace_ent != world || trace_plane_normal_z != 0)
+		return FALSE;
+	normal = trace_plane_normal;
+	face = trace_endpos;
+	face_z = self.origin_z;
+	side_x = 0 - normal_y;
+	side_y = normal_x;
+	side_z = 0;
+	// [2026-12-17] Komi - If the player is standing at the lip, try either side rather than climbing into their hull.
+	if (delta * side > 0)
+		side = side * -1;
+	route = SpiderWallRoute(face, normal, side);
+	if (route == 0)
+		route = SpiderWallRoute(face + side * 42, normal, side);
+	if (route == 0)
+		route = SpiderWallRoute(face - side * 42, normal, side);
+	return route > 0;
+}
+
 
 float spider_turn (float current, float wantedAngle)
 {
@@ -941,7 +1229,7 @@ void SpiderGone(void)
 
 void SpiderPain(entity attacker, float total_damage)
 {
-	if (self.think == SpiderLatchHold || self.think == SpiderLatchRecover)
+	if (SpiderHolding(self) || self.think == SpiderLatchRecover)
 		return;
 	if (self.think == SpiderLatchFlight || self.think == SpiderLatchWindup)
 	{
@@ -990,7 +1278,13 @@ void SpiderPainHigh(void) [++ $supain1..$supain8]
 
 void SpiderMeleeBegin(void) [++ $sattak1..$sattak12]
 {
-	ai_charge(self.speed/2);
+	if (SpiderHolding(self))
+	{
+		if (!SpiderLatchAnchor())
+			return;
+	}
+	else
+		ai_charge(self.speed/2);
 	if(self.frame == $sattak1)
 		self.last_attack=time;
 	else if(self.frame == $sattak12)
@@ -1110,26 +1404,38 @@ void SpiderJumpOffWall(void) [++ $sjump1..$sjump11]
 
 void SpiderMelee(void) [++ $sbite1..$sbite10]
 {
+float holding;
+	holding = SpiderHolding(self);
+	if (holding)
+		if (!SpiderLatchAnchor())
+			return;
 	self.last_attack=time;
 	if(self.frame == $sbite7)
-	{//FIXME: adjust dmg for scale
-		ai_melee();
+	{
+		// [2026-12-17] Komi - The owner exemption hides the attached player from melee traces, and a lethal hit can end the grip immediately.
+		if (holding)
+		{
+			T_Damage(self.owner, self, self, SpiderBiteDamage());
+			if (!SpiderHolding(self))
+				return;
+		}
+		else
+			ai_melee();
 	}
 	if(self.frame == $sbite6)
 	{
 		sound(self, CHAN_VOICE, "spider/bite.wav", 1, ATTN_NORM);
 	}
-	if(self.frame > $sbite5 && self.frame < $sbite9)
+	if (!holding)
 	{
-		ai_charge(self.speed/1.5);
-	}
-	else
-	{
-		ai_charge(self.speed/2.5);
+		if(self.frame > $sbite5 && self.frame < $sbite9)
+			ai_charge(self.speed/1.5);
+		else
+			ai_charge(self.speed/2.5);
 	}
 	if(self.frame == $sbite10)
 	{
-		if(range(self.enemy)==RANGE_MELEE)
+		if(holding || range(self.enemy)==RANGE_MELEE)
 		{
 			if(random()<0.7-skill/10)	//Based on skill level, try attacking again
 				self.think = SpiderMeleeEnd;
@@ -1142,11 +1448,15 @@ void SpiderMelee(void) [++ $sbite1..$sbite10]
 
 void SpiderMeleeEnd(void) [-- $sattak12..$sattak1]
 {
-	if(self.frame == $sattak1)
+	if (SpiderHolding(self))
 	{
-		//self.think = SpiderPause;
-		self.think = SpiderRun;
+		if (!SpiderLatchAnchor())
+			return;
+		if (self.frame == $sattak1)
+			self.think = SpiderLatchHold;
 	}
+	else if(self.frame == $sattak1)
+		self.think = SpiderRun;
 	thinktime self : SPIDER_FRAME_TIME;
 }
 
@@ -1184,6 +1494,8 @@ void SpiderRun(void) [++ $swalk1..$swalk16]
 		return;
 	}
 	if (SpiderTryLatch())
+		return;
+	if (SpiderTryClimb())
 		return;
 	if((self.spiderActiveCount += 1) > self.spiderGoPause && random()>skill/5)
 	{ // Pause for a bit

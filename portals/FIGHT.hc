@@ -173,6 +173,12 @@ void ai_charge_side()
 }
 */
 
+// [2026-12-17] Komi - A bite uses the same damage roll on the ground and while attached to a player.
+float SpiderBiteDamage ()
+{
+	return random(self.scale*3);
+}
+
 /*
  * ai_melee()
  */
@@ -202,7 +208,7 @@ float 	ldmg;
 		return;
 
 	if(self.model=="models/spider.mdl")
-		ldmg=random(self.scale*3);
+		ldmg=SpiderBiteDamage();
 	else
 		ldmg = random(9);
 
