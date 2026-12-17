@@ -301,7 +301,7 @@ float chance;
 	}
 }
 
-void fangel_fly (float thrust) 
+void fangel_fly (float thrust, float steer)
 {
 float retval;
 float dist;
@@ -325,6 +325,13 @@ float Length;
 		return;
 	}
 
+	// [2026-12-17] Komi - Steer to the angel's chosen attack position without adding a second altitude correction.
+	if(steer)
+	{
+		if(!fly_toward(dist,self.enemy,self.monster_last_seen))
+			fangel_find_spot();
+		return;
+	}
 	retval = walkmove(self.angles_y, dist, FALSE);
 
 	if (!retval)
@@ -371,7 +378,13 @@ void () fangel_float =
 
 void fangel_move (float thrust)
 {
-	check_z_move(thrust/2);
+float steer;
+	steer=FALSE;
+	if(self.monster_stage==FANGEL_STAGE_FLY && self.enemy!=world && self.goalentity==self.enemy)
+	if(self.enemy.flags2&FL_ALIVE)
+		steer=cvar("pr_flymovement");
+	if(!steer)
+		check_z_move(thrust/2);
 //	movestep(0,0,thrust/2, FALSE);
 
 	if (self.monster_stage == FANGEL_STAGE_WAIT)
@@ -382,7 +395,7 @@ void fangel_move (float thrust)
 	}
 	else if (self.monster_stage == FANGEL_STAGE_FLY)
 	{
-		fangel_fly(thrust);
+		fangel_fly(thrust,steer);
 		return;
 	}
 	else if (self.monster_stage == FANGEL_STAGE_SIDESTEP)

@@ -796,7 +796,7 @@ void ai_lost_enemy ()
 // [2026-12-16] Komi - [JSH2 REDESIGN] Keep authored movement and every one-argument movetogoal call on the classic path.
 string jsp_monstermovement (void)
 {
-	return "Advanced Monster Movement|Ground monsters turn toward you more smoothly and look for a way around obstacles or down stairs. Eidolon can take a detour around a pillar. Off restores classic pursuit.";
+	return "Advanced Monster Movement|Ground monsters turn smoothly and look for stairs. Imps and fallen angels steer around obstacles in flight. Eidolon can detour around pillars. Off restores classic pursuit.";
 }
 
 float ai_pursue(float dist)
