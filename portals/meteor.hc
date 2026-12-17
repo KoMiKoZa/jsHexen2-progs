@@ -423,6 +423,8 @@ float pick_up, spread, smart, priority, bestpriority;
 				}
 			self.pain_finished=time;
 			self.enemy.safe_time=time+3+let_go*7;//let them get thrown away from the tornado for a full 3 seconds
+			// [2026-12-17] jsH2+ Give the throw the same head start against suction and contact as against recapture.
+			self.enemy.upside_down=self.enemy.safe_time;
 			if(self.enemy.flags2&FL_ALIVE)
 			{
 				if(self.enemy.classname=="player_sheep")
@@ -455,7 +457,7 @@ float pick_up, spread, smart, priority, bestpriority;
 			if(sucker.monsterclass>=CLASS_BOSS)
 				if(sucker.flags&FL_MONSTER||sucker.classname=="buddha_shield"||sucker.classname=="buddha_firewalker")
 					pick_up=FALSE;
-			if(!sucker.solid||sucker.solid==SOLID_BSP)
+			if(!sucker.solid||sucker.solid==SOLID_BSP||sucker.upside_down>=time)
 				pick_up=FALSE;
 			if(teamplay&&sucker.classname=="player"&&(coop||self.controller.team==sucker.team))
 				pick_up=FALSE;
@@ -675,6 +677,10 @@ void funnal_touch (void)
 	}
 	else if(other!=self.owner.enemy&&other.movetype&&other.mass<500*self.scale&&other.classname!="funnal")//Can't pick up or move extremely heavy objects, bounce off them?
 	{
+		// [2026-12-17] jsH2+ Touching the funnel during a throw must not extend the recapture delay.
+		if(other.upside_down>=time)
+			return;
+
 		if(other.health&&other.takedamage&&other.solid!=SOLID_BSP)//Ignore health>1000?
 		{
 			if(!other.touch)
@@ -704,9 +710,21 @@ void funnal_touch (void)
 			}
 		}
 		vector dir;
+		float last_contact;
+		// [2026-12-17] jsH2+ Require a gap between shoves, as for impact damage.
+		// A funnel can touch the same body twice per tick or briefly miss a resting one.
+		last_contact=other.upside_down;
+		other.upside_down=time;
+		if(last_contact+0.3>time)
+			return;
+
 		dir=normalize(self.angles);
 		dir*=random(200,700)*self.scale;
-		other.velocity+=dir;
+		// [2026-12-17] jsH2+ Only add a shove to momentum the target still has.
+		if(resting_step_monster(other))
+			other.velocity=dir;
+		else
+			other.velocity+=dir;
 		other.velocity_z=random(100,250)*self.scale;
 		other.flags(-)FL_ONGROUND;
 		if(other.takedamage)
