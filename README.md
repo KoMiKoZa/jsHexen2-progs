@@ -7,8 +7,8 @@
 ![Base](https://img.shields.io/badge/base-Raven_v1.12a-8B0000.svg)
 
 The game code (`progs.dat`) of jsHexen2, a Hexen II source port: HexenC source based on Raven's
-final released source for Portal of Praevus (v1.12a). The fixes work in any Hexen II engine; the
-optional redesigns need jsHexen2.
+final released source for Portal of Praevus (v1.12a). The fixes are designed for engines that run
+Portal of Praevus game code. The optional redesigns need jsHexen2.
 
 This program runs the original Hexen II campaign as well as the Portal of Praevus expansion, so
 this one file is the game logic for both. It is changed one commit at a time. Most commits fix
@@ -27,15 +27,43 @@ switch off, its changelog row says so.
 | Switch | What it covers |
 |---|---|
 | `jsp_baglist` | Aiming at a backpack within reach lists what's inside. |
-| `jsp_golembox` | Iron golems move in the player's box, so they follow you wherever their body fits. |
-| `jsp_hammerreturn` | The Crusader's tomed hammer strikes what it passes through on the way back. |
-| `jsp_levelup` | Gaining a level shows one message with your class, new level, the health and mana gained and any new ability, and the console keeps it without the lines at the top of the screen. |
-| `jsp_loosedrops` | A killed monster throws each dropped item out separately instead of leaving one bag. |
-| `jsp_monstermovement` | Ground monsters can turn toward you as they run, steer around obstacles and look for nearby stairs down. Eidolon can take a detour along his arena paths. Turn it off for classic pursuit. |
-| `jsp_swimstrokes` | Swimming plays stroke sounds as you move, not only when you press jump, and one stroke never cuts off another. |
-| `jsp_tempestcharge` | The Tempest Staff's normal fire is a charge: letting go before full charge cancels the ball, held fire holds the charged pose between balls, letting go at full charge closes the staff, and the hum plays while charging instead of on the ball. |
-| `jsp_tornado` | Smart Tornado Targeting makes the Meteor Staff's tornado seek living targets first, then movable objects. Turn it off to let the tornado chase fixed scenery again. |
-| `jsp_torchblaze` | The torch is a large light at full burn and drops to the original size for its last 7 seconds, and it can be refreshed only in the last 5 of those seconds. |
+| `jsp_golembox` | Iron golems use the player's collision hull to get through tighter doorways and corridors. Parts of the model may overlap walls or ceilings. |
+| `jsp_hammerreturn` | The Crusader's tomed hammer can hit enemies on its way back. It won't hit the same enemy twice in a row. |
+| `jsp_levelup` | On protocol 2026, one centered message shows your class, new level, health and mana gains, and any new ability. The console keeps a copy. |
+| `jsp_loosedrops` | Monsters and containers scatter drops of up to eight items. Larger drops and players' backpacks stay intact. |
+| `jsp_monstermovement` | [Advanced Monster Movement](#advanced-monster-movement) helps ground monsters turn, get around obstacles and find stairs down. Eidolon can take detours along his arena paths. |
+| `jsp_swimstrokes` | Swimming through deep water or slime plays stroke sounds even without pressing Jump. Each stroke has time to finish. |
+| `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
+| `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
+| `jsp_torchblaze` | The torch casts a larger light until the warning sound marks its last seven seconds. You can refresh it in the final five seconds. |
+
+### Advanced Monster Movement
+
+Ground monsters could zigzag on open ground, turn back and forth at a wall or pace along a
+ledge while you stood below. **Advanced Monster Movement** changes how they chase you.
+
+- **Turns.** Monsters turn toward you as they run, shorten their stride on a bend and can
+  turn in place if you get behind them. They lose the occasional extra step of classic
+  pursuit, so they may take longer to catch up.
+- **Obstacles.** Monsters can follow a wall, round a corner or back out of a recess.
+  They can keep going around a barrier even when that briefly takes them farther from you.
+- **Stairs.** When the direct way down is blocked, monsters can look for nearby stairs,
+  go around obstacles to reach them and follow the route even if they briefly lose sight
+  of you. They can still get stuck on longer routes through a level.
+- **Eidolon.** If you duck behind a pillar, he can take a longer path through his arena.
+  At a junction he can check whether he would have a clear view and a shot at the spot
+  where he last saw you. When choosing a detour, he prefers a new route to doubling back.
+  In co-op he can turn his attention to another player he spots.
+
+Attacks, charges, dodges, patrols, flying and swimming keep their own rules. Even with
+this option off, archers can move clear of blocked shots, werecats check for headroom
+and Eidolon checks for pillars along his path. Iron golem size has its own switch, `jsp_golembox`.
+
+The option starts on under **Options → jsHexen2 Progs**. Set `jsp_monstermovement 0` for
+classic pursuit or `jsp_monstermovement 1` to turn it back on. The game remembers your
+choice. In multiplayer the host decides for everyone.
+
+### Engine support
 
 Each switch has a `jsp_*` console variable and a marker function of the same name.
 The marker adds the switch to Options > jsHexen2 Progs. The markers for `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze`
@@ -88,7 +116,7 @@ Nothing calls the function; jsHexen2 reads the text from the compiled progs. Kee
 
 ## Saves
 
-No entity fields are added or reordered, so the save layout is Raven's. Fixes are written so that
+The entity fields keep Raven's order and count. Fixes are written so that
 saves made before them still load. Where something already stored in a save keeps its old
 behavior, the changelog row says so.
 
@@ -108,7 +136,7 @@ everything that differs from the original, and `git show <hash>` shows a single 
 
 Current: **jsHexen2 Progs 1.0.0** (in development).
 
-The console prints the version on connect, in any engine:
+The game code prints its version when you connect.
 
 ```
 jsHexen2+ Progs 1.0.0 (based on Raven v1.12a)
@@ -155,39 +183,39 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
-| `ed2f1f2` | 2026-12-17 | Tornadoes dropping their passengers | Portal of Praevus mistook the tornado's own lift for an escape. The tomed Meteor Staff can again carry a monster or player for 3–10 seconds before throwing them, as in the original Hexen II. A blocked path or teleport still frees the passenger. A dying monster can finish its death animation before the funnel picks up its corpse. |
-| `7d0e269` | 2026-12-17 | Repeated tornado hits | A single pass through a funnel could hit the same enemy repeatedly and send it flying across the room. A glancing hit now pushes once, and a thrown enemy has time to clear the funnel before it can pull them back. Individual meteors can still hit. Older saves made mid-throw keep only the original protection against recapture. |
+| `ed2f1f2` | 2026-12-17 | Tornadoes dropping their passengers | Portal of Praevus mistook the tornado's own lift for an escape. The tomed Meteor Staff can again carry a monster or player for 3–10 seconds before throwing them, as in the original Hexen II. A blocked path or teleport can end the ride early. The funnel releases dying monsters and can pick up their movable corpses once the death animation ends. |
+| `7d0e269` | 2026-12-17 | Repeated tornado hits | Repeated contact with a funnel could send an enemy flying across the room. A glancing hit now gives one shove. Another requires a break in contact of at least 0.3 seconds. A thrown enemy gets three seconds to clear the funnel without being pulled back or hit by it again. Individual meteors can still hit. Older saves made mid-throw keep only the original protection against recapture. |
 | `7ff8290` | 2026-12-17 | Impact damage after landing | A monster standing still could hurt another creature or itself with speed left over from a jump or throw. Stacked spiders and a golem touching the player could die this way. Leftover speed no longer counts as an impact. Hard landings can still hurt. |
-| `562ad42` | 2026-12-17 | Advanced Monster Movement on stairs | **[JSH2 REDESIGN]** Monsters could pace along a ledge when you stood below them. With a matching jsHexen2 engine, they can now look for nearby stairs and follow the route down even if an obstacle briefly hides you. |
-| `161aa55` | 2026-12-17 | Smart Tornado Targeting | **[JSH2 REDESIGN]** A Meteor Staff tornado could circle a destructible prop and ignore nearby enemies. It now seeks living targets first, then movable objects. It can still damage fixed scenery as it passes. Turn off `jsp_tornado` to restore classic targeting. |
+| `562ad42` | 2026-12-17 | Advanced Monster Movement on stairs | **[JSH2 REDESIGN]** Monsters could pace along a ledge when you stood below them. With [Advanced Monster Movement](#advanced-monster-movement) on and a matching engine, they can find nearby stairs, go around obstacles to reach them and follow the route down even if you briefly disappear behind cover. |
+| `161aa55` | 2026-12-17 | Smart Tornado Targeting | **[JSH2 REDESIGN]** A Meteor Staff tornado could circle a destructible prop while enemies stood nearby. When looking for a new target, it now favors visible living targets over movable objects and skips targets that are too heavy. Fixed scenery can still take damage as the tornado passes. Turn off `jsp_tornado` for classic targeting. The fixes for carrying and throwing passengers apply either way. |
 | `161aa55`, `d4426fd` | 2026-12-17 | Tornadoes trapping enemies in ceilings | Tornadoes could lift enemies into walls or ceilings and leave them stuck. A tornado now skips a pickup if there isn't room and lets go if its path becomes blocked. This also applies with classic targeting and to passengers carried over from older saves. |
 | `df50f77` | 2026-12-17 | Werecats standing under low ceilings | A ducking werecat could get stuck by standing up under a low ceiling. It now keeps its shorter collision box until it has room to stand. |
 | `390ca8c` | 2026-12-17 | Archers losing sight of you | Archers could wait indefinitely if you slipped out of sight between shots. They now resume pursuit when the pause ends. Stationary guards stay put. |
 | `ae73a26` | 2026-12-17 | Eidolon stays small on Nightmare | Repeated hits could keep delaying Eidolon's transformation on Nightmare. He now starts transforming after taking 2,000 damage. The timing on lower difficulties is unchanged. Found through Storm Over Thyrion. |
 | `bc57e72`, `d0f564e` | 2026-12-17 | Medusa's head spins in place | A thrown Medusa head caught between steep surfaces could spin forever. It now settles after about six seconds and fades away. Heads still in flight can finish their fall, even in low gravity. (bobberb, [#7](https://github.com/KoMiKoZa/jsHexen2-progs/pull/7)) |
 | `a5dff93` | 2026-12-16 | Archer stuck behind cover | An archer could see you over low cover and keep drawing its bow even though the shot was blocked. At close range, mobile archers can now move clear before drawing again, even with Advanced Monster Movement off. |
-| `12f6a5e`, `b748cc3`, `9aeb5ff` | 2026-12-17 | Advanced Monster Movement | **[JSH2 REDESIGN]** Ground monsters turn toward you as they run and can steer around obstacles instead of repeatedly turning left and right. They may take longer to reach you. Werecats keep their usual charges, and Eidolon can follow his arena paths around pillars to regain sight of you. The switch starts on and remembers your choice. |
+| `12f6a5e`, `b748cc3`, `9aeb5ff` | 2026-12-17 | Advanced Monster Movement | **[JSH2 REDESIGN]** Ground monsters could zigzag or get stuck turning back and forth at a wall. They now turn as they run, follow walls and can back out of tight corners, even if the way around takes them farther from you. Without the occasional extra step of classic pursuit, they may take longer to catch up. Eidolon can take a detour toward the spot where he last saw you. [Movement details and settings](#advanced-monster-movement). |
 | `21c03d7`, `d43168a` | 2026-12-15 | Sideways pushes from lifts and plates | A lift or pressure plate moving straight up or down could push objects sideways. Objects now ride straight up or down with it. Found through Storm Over Thyrion. |
 | `ac72b7e` | 2026-12-14 | Medusa's first snake | A tilt carried over from another object could throw Medusa's first snake off-center. It now starts centered above the two side snakes, whose positions and aim are unchanged. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
 | `963297d` | 2026-12-14 | Medusa's left headbutt | Medusa could lunge left but hit something on her right. Her left headbutt now hits in the direction she lunges. (bobberb, [#6](https://github.com/KoMiKoZa/jsHexen2-progs/issues/6)) |
-| `51d62a3` | 2026-12-14 | Eidolon walks through pillars | Eidolon could walk through a pillar on his way to a waypoint. He now takes another clear path if it leads closer to you, or stands guard if none does. Found through Storm Over Thyrion. |
-| `e02759c` | 2026-12-14 | Eidolon stops chasing | Eidolon could stand still when a pillar blocked his view of you. He now picks his next path from the waypoint he just reached so he can keep chasing you. Found through Storm Over Thyrion. |
+| `51d62a3` | 2026-12-14 | Eidolon walks through pillars | Eidolon could walk through a pillar on his way to a waypoint. He now checks that he fits along the path and skips blocked routes. With classic pursuit he stands guard if no clear path brings him closer to you. Found through Storm Over Thyrion. |
+| `e02759c` | 2026-12-14 | Eidolon stops chasing | When a pillar hid you, Eidolon could stop because he was still choosing paths from the previous waypoint. He now chooses from the waypoint he just reached. Found through Storm Over Thyrion. |
 | `01294a9` | 2026-12-13 | Dying after defeating a Rider | In single player, dying while a defeated Rider faded away could send you to the next chapter at full health. You now stay on the death screen and can press Jump to restart the level. |
 | `41d89bd` | 2026-12-13 | Ring of Flight icon | Activating a Ring of Flight from your inventory could leave its icon missing from the HUD. The icon now appears when you activate the ring and disappears when you turn flight off. |
 | `f4f79a2`, `2b2a1c9` | 2026-12-13 | Fish schools | Fish could crash the game when their school lost its leader. They now follow a living leader and leave the school if the leader disappears. (HoT/uHexen2, Hexenwail) |
 | `1dd0d6e`, `8a79edd` | 2026-12-13 | Snake boss | The snake boss on `egypt5` could sleep through its wake-up trigger. The trigger now wakes it as long as it's alive. (HoT/uHexen2) |
 | `eae4f6a` | 2026-11-22 | Assassin's hiding delay on return | Returning to a level could let the Assassin hide immediately in the dark. Entering a level now resets the hiding delay. |
-| `27888e1` | 2026-11-22 | Assassin's hiding delay | The Assassin could hide too soon at the start of a game or after interrupting an earlier attempt. From level 3, she must stand still in the dark without attacking for the full delay of 10 seconds minus her level. At level 5, that's five seconds. |
-| `2b4eff2`, `dc983a9` | 2026-11-22 | Jump and splash sounds cutting out | Splashes could cut off a jump grunt or the Demoness's glide sound, and vice versa. You can now hear both sounds together. A new splash still replaces the previous one. |
+| `27888e1` | 2026-11-22 | Assassin's hiding delay | The Assassin could hide too soon at the start of a game or after interrupting an earlier attempt. From level 3, she must stand still in the dark. The wait starts once she has gone two seconds without attacking. It lasts 10 seconds minus her level, or five seconds at level 5. Moving, attacking or stepping into the light resets it. |
+| `2b4eff2`, `dc983a9` | 2026-11-22 | Jump and splash sounds cutting out | Splashes could cut off a jump or lifting grunt, or the Demoness's glide sound. You can now hear the splash alongside the grunt or glide. A new splash still replaces the previous one. |
 | `267c8db`, `04515f8` | 2026-11-18 | Medusa's gaze beam | The green beam from a Medusa's eyes could flicker or disappear while she looked at you. It now stays visible throughout her gaze. Damage and petrification are unchanged. |
 | `ad82a1b` | 2026-11-17 | Previous weapon during an attack | The previous-weapon command (`impulse 12`) skipped the wait that the number keys and next weapon (`impulse 10`) keep while you attack or change weapons. Pressed during an attack, it changed your weapon but left the old one in your hand until your next switch: the Crusader's hammer then stopped attacking, or fired Sunstaff beams. Pressed while a weapon was being drawn, it gave the drawn weapon the new one's attacks: the Crusader attacked as with the hammer while the Ice Mace was still in hand, until the hammer came back into view. Pressed while a weapon was being put away, when it picked that same weapon again, the put-away animation kept repeating, and fire, the number keys and next weapon did nothing until you pressed previous weapon again. It now waits like the others: a press during an attack or a weapon change is ignored. |
 | `8822790`, `2a4c94d` | 2026-11-16 | Level-up message | **[JSH2 REDESIGN]** One centered message shows your class, new level, health and mana gains, and any new ability at level 3 or 6. The console keeps a copy. Health gains reflect the 150-point cap, and the Crusader also sees when mana refills. Turn off `jsp_levelup` for Raven's messages. Other engines and servers using `sv_protocol 19` also use Raven's messages. |
-| `6ac6c8c`, `a124426` | 2026-11-15 | Iron golem size | **[JSH2 REDESIGN]** Iron golems could get stuck in corridors where their bodies appeared to fit. With `jsp_golembox` on, they use the player's collision box and can follow you through tighter spaces. Parts of the model may overlap walls or ceilings. Changes take effect when the golem next walks or runs, including in older saves. Turning the switch off restores Raven's larger box as soon as it fits. Other engines use Raven's box. |
+| `6ac6c8c`, `a124426` | 2026-11-15 | Iron golem size | **[JSH2 REDESIGN]** Iron golems could get stuck in corridors where their bodies appeared to fit. With `jsp_golembox` on, they use the player's collision hull to navigate tighter spaces. Parts of the model may overlap walls or ceilings. Changes take effect when the golem next walks or runs, including in older saves. Turning the switch off restores Raven's larger hull as soon as it fits. Other engines use Raven's hull. |
 | `8d014e1` | 2026-11-15 | Silent barrels | Pushing a barrel made no sound, while a pushed chair scrapes along the floor. Barrels now make the same wooden scrape, as they do in Raven's HexenWorld. |
-| `03db4a6`, `cfc07ce`, `2081855`, `3802965`, `e537687` | 2026-11-15 | Tempest Staff charge | **[JSH2 REDESIGN]** With `jsp_tempestcharge` on, hold fire for about half a second to launch the first ball. Releasing early cancels the charge at no cost. The staff hums while charging and holds its pose between shots. With the switch off or on another engine, a tap fires after the windup, the ball carries the hum and holding fire launches the first ball quickly. Both modes fire about once a second after that. |
+| `03db4a6`, `cfc07ce`, `2081855`, `3802965`, `e537687` | 2026-11-15 | Tempest Staff charge | **[JSH2 REDESIGN]** With `jsp_tempestcharge` on, hold fire for about half a second to launch the first ball. Releasing early cancels the charge at no cost. The staff hums while charging, stays open between shots and closes when you release a held charge. With the switch off or on another engine, a tap fires after the windup, the ball carries the hum and holding fire launches the first ball quickly. Both modes fire about once a second after that. |
 | `68cc25e`, `29e414e`, `e2e0748`, `943d0a0`, `0245829`, `7caf329` | 2026-12-13 | Two-size torch light | **[JSH2 REDESIGN]** With `jsp_torchblaze` on, the torch casts a larger light until the warning sound marks its last seven seconds. You can refresh it in the final five seconds. With the switch off, the light stays at its original size and you can refresh it only in the last five seconds before the warning. Engines without support use the original light size. In either mode, refreshing a torch no longer lets you reuse it forever (`f997888`), other effects can't bypass the refresh timer, and loading an older save no longer leaves a white light after the torch burns out. |
 | `ddac294` | 2026-11-15 | Punch dagger stuck on one swing | **[RAVEN HCC BUG]** A stone imp set to awaken on sight could force the Assassin's punch dagger to repeat its fourth swing. The dagger now cycles through all four. This affects custom encounters where a stone imp has no `targetname` and no `wait -1`. Neither original campaign uses that setup. |
-| `b6281c9`, `e537687`, `9b7b1f3`, `5a91351`, `3bfa095` | 2026-11-14 | Tomed Meteor Staff timing | The first tornado launches as soon as you press fire. The staff recoils quickly and takes about 0.45 seconds to recover, even if you tap repeatedly. Each tornado costs 20 green mana. Saving during recoil and releasing fire before loading no longer launches an extra tornado. |
+| `b6281c9`, `e537687`, `9b7b1f3`, `5a91351`, `3bfa095` | 2026-11-14 | Tomed Meteor Staff timing | In Raven's game the tomed Meteor Staff could fire too fast and drain your mana. The first tornado launches as soon as you press fire. The staff recoils quickly but keeps about 0.45 seconds between shots, even with rapid taps. Each tornado costs 20 green mana. Saving during recoil and releasing fire before loading no longer launches an extra tornado. |
 | `163ec37` | 2026-11-14 | Ice Mace skipped shots | The Ice Mace plays one of five short firing animations at random and fires an ice shard as each one starts. When it picked the animation it had just played, it began that one partway through and fired nothing. Every animation fires now, so held fire shoots at an even pace. |
 | `c533f4a` | 2026-11-14 | Flame Orb cast | The Flame Orb's fire code ran every server frame on top of the weapon's own timing, so the hand cast played two frames at a time and was over in a tenth of a second, and a faster machine fired faster. The cast now plays out in full, and the Flame Orb fires once per cast: about one stream a second, or one swarm every 1.7 s with the Tome of Power. |
 | `e8f8d81` | 2026-11-14 | Meteor tornado fell behind falling targets | **[RAVEN HCC BUG]** The tomed Meteor Staff's tornado speeds up by its target's speed to keep up with it, but a target falling or jumping straight up or down counted as standing still, so the tornado fell behind. It now keeps up with those too. |
@@ -214,7 +242,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 | `de01716` | 2026-11-12 | Imp swoop attack does nothing | An imp's swoop has one hit, and anything that touched the imp first used it up: your own shot during its wind-up, a wall it brushed, another imp's ice shot. The charge then flew into you and did no damage. Now only contact during the attack itself counts, and shots are ignored. A shot hitting the imp mid-charge no longer stuns it or flings it along the shot's path. |
 | `3a2360b` | 2026-11-11 | Scarab Staff charge sound stutters | The charge sound restarted four times at the start of each charge, because each charge frame lasts four game ticks. It now plays once per charge. |
 | `abb3791` | 2026-11-11 | Barrels slide away under a player | Standing on a barrel, chair or pushable brush pushed it the way the player moved, so it slid out from under them, and landing on one shoved it aside. A player on top now stands on it. A side push that was sometimes ignored now always works. |
-| `3540d74`, `e537687` | 2026-11-11 | Scarab Staff charge and recovery | The Assassin can fully charge a pincer in about 0.8 seconds. Rapid taps still have to wait for the recovery animation. |
+| `3540d74`, `e537687` | 2026-11-11 | Scarab Staff charge and recovery | Rapid taps could fire pincers without waiting for the staff to recover. The staff now finishes recovery between taps, and the Assassin can fully charge a pincer in about 0.8 seconds. |
 | `1fb7bf7` | 2026-11-11 | Thrown items stuck in the ceiling or floor | A thrown inventory item was placed at a fixed spot in front of the view after a thin line check. Under a low ceiling it started inside the ceiling and hung there; thrown down, it started in the floor or was refused. It now starts where its box fits, and players or monsters next to you no longer block it. A refused throw no longer deletes the previous item. |
 | `b9c19e1` | 2026-11-11 | Monsters flick back to your corpse | Monsters copy the enemy of a nearby monster that spots one, without checking it is alive, so after you died they kept turning back to your body. With no enemy on either side, the same shortcut stopped walking monsters for up to a second. A dead or missing enemy is now ignored. |
 | `27e0dda`, `9662622` | 2026-11-11 | Armor used the wrong class's values | Armor values are stored as four pieces per class but were looked up one slot per class, so every class except the Paladin got other classes' pieces. With all four worn, the Crusader got 65%, the Necromancer 60% and the Assassin 45%, instead of 55%. Each class now uses its own values, which jsHexen2's HUD (an engine fix) already showed. |
