@@ -19,7 +19,7 @@ changes are optional redesigns, described below.
 ## Redesigns and jsHexen2
 
 In jsHexen2, a few mechanics have optional redesigns, marked **[JSH2 REDESIGN]** in the
-changelog. All ten switches start on unless your configuration sets them otherwise. With a switch
+changelog. All thirteen switches start on unless your configuration sets them otherwise. With a switch
 off, or on another engine, that mechanic plays as in Raven's game apart from the bug fixes in
 the same code, which stay on either way. Where a fix changes the original behavior with a
 switch off, its changelog row says so.
@@ -32,6 +32,9 @@ switch off, its changelog row says so.
 | `jsp_levelup` | On protocol 2026, one centered message shows your class, new level, health and mana gains, and any new ability. The console keeps a copy. |
 | `jsp_loosedrops` | Monsters and containers scatter drops of up to eight items. Larger drops and players' backpacks stay intact. |
 | `jsp_monstermovement` | [Advanced Monster Movement](#advanced-monster-movement) helps ground monsters turn, get around obstacles and find stairs down. Imps and fallen angels steer in flight. Eidolon can take detours along his arena paths. |
+| `jsp_monsterdetection` | [Advanced Detection](#detection-and-breakable-cover) helps monsters notice exposed players sooner. |
+| `jsp_monstercover` | [Monsters Destroy Cover](#detection-and-breakable-cover) lets archers shoot at breakable cover on the third and fourth difficulties with Advanced Monster Movement on. |
+| `jsp_monsterdamage` | [Monster Breakable Damage](#detection-and-breakable-cover) increases monster damage to breakable scenery and lets charging golems smash through obstacles. |
 | `jsp_swimstrokes` | Swimming through deep water or slime plays stroke sounds even without pressing Jump. Each stroke has time to finish. |
 | `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
 | `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
@@ -69,12 +72,30 @@ The option starts on under **Options → jsHexen2 Progs**. Set `jsp_monstermovem
 classic pursuit or `jsp_monstermovement 1` to turn it back on. The game remembers your
 choice. In multiplayer the host decides for everyone.
 
+### Detection and breakable cover
+
+**Advanced Detection** shortens the wait before a monster notices an exposed player at close or
+medium range. A dark spot can still buy you a moment. The Assassin can still hide in the shadows,
+and invisibility still works. This option leaves the accuracy of shots at players alone.
+
+**Monsters Destroy Cover** requires Advanced Monster Movement and the third or fourth difficulty.
+Archers can shoot at a breakable obstacle near the spot where they last saw you. If you move
+behind cover, they keep aiming at the same spot. They check for allies before releasing the
+arrow and give up if the cover is too tough or the shots make no progress.
+
+**Monster Breakable Damage** works independently. Monster attacks deal double damage to eligible
+breakable brushes on the third difficulty and triple on the fourth. On every difficulty, a sliding
+stone or crystal golem can smash an ordinary pillar, pot or barrel in one hit and keep moving
+if the way is clear. The multiplier leaves player damage and the health of props alone.
+
+The cover and damage options skip linked, protected and scripted obstacles. Archers and charging
+golems leave explosive barrels out of their new targeting rules. Stray shots can still hit them.
+
 ### Engine support
 
 Each switch has a `jsp_*` console variable and a marker function of the same name.
 The marker adds the switch to Options > jsHexen2 Progs. The markers for `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze`
-are empty, and the engine supplies their label and tooltip; `jsp_baglist`, `jsp_golembox`,
-`jsp_hammerreturn`, `jsp_levelup`, `jsp_monstermovement`, `jsp_swimstrokes` and `jsp_tornado` return their own.
+are empty, and the engine supplies their labels and tooltips. The other markers return their own.
 
 Advanced Monster Movement needs engine support too. The program checks
 `cvar("pr_monstermovement")` before using the extra pursuit argument or choosing a detour
@@ -186,10 +207,13 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 13 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `be91859` | 2026-12-17 | Spotting exposed players | **[JSH2 REDESIGN]** Monsters could overlook a player standing in the open for several seconds. Advanced Detection shortens that wait while preserving the Assassin's ability to hide. |
+| `ca6234c` | 2026-12-17 | Breaking through obstacles | **[JSH2 REDESIGN]** With Monster Breakable Damage on, monster hits do more damage to ordinary breakable brushes on the two hardest standard difficulties. Sliding stone and crystal golems can smash through breakable pillars, pots and barrels on any difficulty. |
+| `85a8bca` | 2026-12-17 | Shooting at cover | **[JSH2 REDESIGN]** Hiding behind a breakable obstacle can draw fire from archers. Monsters Destroy Cover requires Advanced Monster Movement and the third or fourth difficulty. Archers give up on tough cover and skip scripted obstacles. |
 | `b0156c9` | 2026-12-17 | Flight and imp dives | **[JSH2 REDESIGN]** With [Advanced Monster Movement](#advanced-monster-movement) on and a matching engine, imps switch less often between flying and hovering. They pull out of canceled charges and rise away after a hit when there is room. Imps and fallen angels can steer around obstacles in flight. |
 | `4745483` | 2026-12-17 | Redrawing a ready weapon on load | Loading a save could make monsters react as if you had attacked. With a matching engine, a ready weapon stays ready and keeps the saved attack time. Normal switches and recovery from interrupted attacks still play the draw. |
 | `ed2f1f2` | 2026-12-17 | Tornadoes dropping their passengers | Portal of Praevus mistook the tornado's own lift for an escape. The tomed Meteor Staff can again carry a monster or player for 3–10 seconds before throwing them, as in the original Hexen II. A blocked path or teleport can end the ride early. The funnel releases dying monsters and can pick up their movable corpses once the death animation ends. |
