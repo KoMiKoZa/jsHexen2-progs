@@ -31,12 +31,12 @@ the original behavior with a switch off, its changelog row says so.
 | `jsp_hammerreturn` | The Crusader's tomed hammer can hit enemies on its way back. It won't hit the same enemy twice in a row. |
 | `jsp_levelup` | On protocol 2026, one centered message shows your class, new level, health and mana gains, and any new ability. The console keeps a copy. |
 | `jsp_loosedrops` | Monsters and containers scatter drops of up to eight items. Larger drops and players' backpacks stay intact. |
-| `jsp_monstermovement` | [Advanced Monster Movement](#advanced-monster-movement) helps ground monsters turn, get around obstacles and find stairs down. Imps and fallen angels steer in flight. Eidolon can take detours along his arena paths. With a matching engine, pursuing spiders avoid walking onto each other. |
+| `jsp_monstermovement` | [Advanced Monster Movement](#advanced-monster-movement) helps ground monsters turn, get around obstacles and find routes up or down. Imps and fallen angels steer in flight. Eidolon can take detours along his arena paths. With a matching engine, pursuing spiders avoid walking onto each other. |
 | `jsp_monsterdetection` | [Advanced Detection](#detection-and-breakable-cover) helps monsters notice exposed players sooner. |
 | `jsp_monstercover` | [Monsters Destroy Cover](#detection-and-breakable-cover) lets archers shoot at breakable cover on the third and fourth difficulties with Advanced Monster Movement on. |
 | `jsp_monsterdamage` | [Monster Breakable Damage](#detection-and-breakable-cover) increases monster damage to breakable scenery and lets charging golems smash through obstacles. |
 | `jsp_spiderlatch` | **Spider Latch** starts off and works independently of Spider Climbing. Small ground spiders can leap onto your face and use their normal bite attacks for up to three seconds. You can move and use artifacts, but firing stops. A Disc of Repulsion works before and during the grab. Teleporting, becoming invincible, activating flight, submerging your head, touching damaging flames or lava, or landing hard can also free you. In co-op a teammate can kill the spider. |
-| `jsp_spiderclimbing` | **Spider Climbing** starts off. Spiders waiting on a flat wall or ceiling can crawl toward you along that surface before they jump. When spiders spot you above them, they compare nearby routes. With a matching engine and Advanced Monster Movement on, spiders chasing the same target favor separate climbs when space allows. With a matching engine they can climb stationary solid objects, turn corners, crawl under ledges and leap to higher ground. They follow collision surfaces, so some models and irregular shapes are out of reach. Older engines keep the straight climb to a flat ledge. Spiders can still use stairs or ramps. They can also step down to a clear, dry landing near your height. Triggered ambushes keep their scripted launch. |
+| `jsp_spiderclimbing` | **Spider Climbing** starts off. Spiders waiting on a flat wall or ceiling can crawl toward you along that surface before they jump. When spiders spot you above them, they compare nearby routes. With a matching engine and Advanced Monster Movement on, spiders chasing the same target weigh travel time and crowding when choosing between walking, jumping and climbing. With a matching engine they can climb stationary solid objects, turn corners, crawl under ledges and leap to higher ground. They follow collision surfaces, so some models and irregular shapes are out of reach. Older engines keep the straight climb to a flat ledge. Spiders can still use stairs or ramps. They can also step down to a clear, dry landing near your height. Triggered ambushes keep their scripted launch. |
 | `jsp_swimstrokes` | Swimming through deep water or slime plays stroke sounds even without pressing Jump. Each stroke has time to finish. |
 | `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
 | `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
@@ -52,9 +52,13 @@ ledge while you stood below. **Advanced Monster Movement** changes how they chas
   pursuit, so they may take longer to catch up.
 - **Obstacles.** Monsters can follow a wall, round a corner or back out of a recess.
   They can keep going around a barrier even when that briefly takes them farther from you.
-- **Stairs.** When the direct way down is blocked, monsters can look for nearby stairs,
-  go around obstacles to reach them and follow the route even if they briefly lose sight
-  of you. They can still get stuck on longer routes through a level.
+- **Stairs and ramps.** Monsters can look for nearby stairs on the way down. With a
+  matching engine they can also retry a blocked approach uphill or around a corner
+  and keep moving toward the spot where they last saw you. Long detours can still
+  leave them stuck.
+- **Spiders.** If one lands on another, it can step off when there is room. Spiders
+  can follow a detour and move into bite range before attacking. With Spider Climbing
+  on, they can also climb toward the spot where they last saw you.
 - **Flight.** Imps approach more steadily and settle into a hover. Fallen angels steer
   toward the spot they chose for an attack. Both can adjust their height or go around
   nearby obstacles. They can still get boxed in.
@@ -213,6 +217,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `9f5a991` | 2026-12-18 | Ground pursuit | **[JSH2 REDESIGN]** With Advanced Monster Movement on and a matching engine, ground monsters can retry a blocked route uphill or around a corner. Spiders can get off each other and close in before biting. With Spider Climbing also on, they compare nearby routes for travel time and crowding and can climb toward your last known position. Narrow passages can still slow a group down. |
 | `dba9771` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on, spiders could hesitate below you or stop at a shallow drop. They now check for a climb earlier during a pause, cross small drops onto dry ground and retry after a push. With a matching engine and Advanced Monster Movement on, they also favor another route after a blocked approach. They can still crowd together at narrow ledges. |
 | `e11eca1` | 2026-12-17 | Spider walk animation | **[JSH2 REDESIGN]** With Spider Climbing on, spiders could look stiff as they turned onto a wall or ceiling. They now keep the same walking rhythm they use on the ground. |
 | `935b54b` | 2026-12-17 | Spider surface pursuit | **[JSH2 REDESIGN]** Spiders could gather below a perch without reaching you. With Spider Climbing on and a matching engine, they can climb solid objects, round corners, follow the underside of an overhang and jump onto a nearby perch. They can pounce from the rim if you occupy the landing. Spider Latch remains independent. |
