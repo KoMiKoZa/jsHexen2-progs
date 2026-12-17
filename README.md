@@ -19,7 +19,7 @@ changes are optional redesigns, described below.
 ## Redesigns and jsHexen2
 
 In jsHexen2, a few mechanics have optional redesigns, marked **[JSH2 REDESIGN]** in the
-changelog. All nine switches start on unless your configuration sets them otherwise. With a switch
+changelog. All ten switches start on unless your configuration sets them otherwise. With a switch
 off, or on another engine, that mechanic plays as in Raven's game apart from the bug fixes in
 the same code, which stay on either way. Where a fix changes the original behavior with a
 switch off, its changelog row says so.
@@ -31,15 +31,16 @@ switch off, its changelog row says so.
 | `jsp_hammerreturn` | The Crusader's tomed hammer strikes what it passes through on the way back. |
 | `jsp_levelup` | Gaining a level shows one message with your class, new level, the health and mana gained and any new ability, and the console keeps it without the lines at the top of the screen. |
 | `jsp_loosedrops` | A killed monster throws each dropped item out separately instead of leaving one bag. |
-| `jsp_monstermovement` | Ground monsters can turn toward you as they run and steer around obstacles. Eidolon can take a detour along his arena paths. Turn it off for classic pursuit. |
+| `jsp_monstermovement` | Ground monsters can turn toward you as they run, steer around obstacles and look for nearby stairs down. Eidolon can take a detour along his arena paths. Turn it off for classic pursuit. |
 | `jsp_swimstrokes` | Swimming plays stroke sounds as you move, not only when you press jump, and one stroke never cuts off another. |
 | `jsp_tempestcharge` | The Tempest Staff's normal fire is a charge: letting go before full charge cancels the ball, held fire holds the charged pose between balls, letting go at full charge closes the staff, and the hum plays while charging instead of on the ball. |
+| `jsp_tornado` | Smart Tornado Targeting makes the Meteor Staff's tornado seek living targets first, then movable objects. Turn it off to let the tornado chase fixed scenery again. |
 | `jsp_torchblaze` | The torch is a large light at full burn and drops to the original size for its last 7 seconds, and it can be refreshed only in the last 5 of those seconds. |
 
 Each switch has a `jsp_*` console variable and a marker function of the same name.
 The marker adds the switch to Options > jsHexen2 Progs. The markers for `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze`
 are empty, and the engine supplies their label and tooltip; `jsp_baglist`, `jsp_golembox`,
-`jsp_hammerreturn`, `jsp_levelup`, `jsp_monstermovement` and `jsp_swimstrokes` return their own.
+`jsp_hammerreturn`, `jsp_levelup`, `jsp_monstermovement`, `jsp_swimstrokes` and `jsp_tornado` return their own.
 
 Advanced Monster Movement needs engine support too. The program checks
 `cvar("pr_monstermovement")` before using the extra pursuit argument or choosing a detour
@@ -150,10 +151,15 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 84 game fixes, 9 Raven HCC fixes, 9 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 87 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `562ad42` | 2026-12-17 | Advanced Monster Movement on stairs | **[JSH2 REDESIGN]** With a matching engine, a monster blocked above you can look for stairs nearby. On meso2 a werepanther went around a plinth, down the side stairs and reached the player. With the switch off it stayed on the platform during the test. |
+| `161aa55` | 2026-12-17 | Smart Tornado Targeting | **[JSH2 REDESIGN]** On meso2 the tornado left a skull stake behind but could still damage it. In a staged encounter it chose a nearby archer. Switching this off restored the lock on the stake. |
+| `161aa55`, `d4426fd` | 2026-12-17 | Tornado lifts under low ceilings | In staged meso2 saves a tornado could lift a werejaguar into the ceiling. It now skips a blocked pickup or releases the passenger when the way closes, including on the first move after loading an older save. The clearance check stays on with classic targeting. |
+| `df50f77` | 2026-12-17 | Werecats standing under low ceilings | In staged meso2 saves a ducking werejaguar kept its shorter collision box until it had room to stand. It stood up normally in open space. |
+| `390ca8c` | 2026-12-17 | Archer waiting after losing sight | In a staged meso2 save an archer resumed pursuit after its bow pause with Advanced Monster Movement on and off. A stationary guard stayed put. |
 | `ae73a26` | 2026-12-17 | Eidolon stays small on Nightmare | Repeated hits could keep delaying Eidolon's transformation. In staged saves on Hexen II's eidolon map, he now starts the transformation at 2,000 damage on Nightmare. The timing on the three lower difficulties stayed the same. Found through Storm Over Thyrion. |
 | `bc57e72`, `d0f564e` | 2026-12-17 | Medusa's head spins in place | A thrown head wedged between steep surfaces could spin forever. In staged saves on romeric1, both stuck heads settled after about six seconds and faded away. Moving heads reached the floor at normal gravity and at `sv_gravity 100`. (bobberb, [#7](https://github.com/KoMiKoZa/jsHexen2-progs/pull/7)) |
 | `a5dff93` | 2026-12-16 | Archer stuck behind cover | At close range an archer could see you over a tombstone but keep trying to draw from a spot where the shot was blocked. In staged Blackmarsh saves the running archer moved clear and drew with Advanced Monster Movement both off and on. A stationary archer stayed put. Reproduced with Raven's Portal of Praevus game code. |
