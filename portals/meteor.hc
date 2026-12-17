@@ -163,19 +163,122 @@ entity meteor;
 	setorigin(meteor,org);
 }
 
+// [2026-12-17] Komi - [JSH2 REDESIGN] Keep incidental damage independent of the tornado's choice of prey.
+string jsp_tornado (void)
+{
+	return "Smart Tornado Targeting|Tornadoes seek living targets first, then movable objects. Off restores classic targeting, including scenery.";
+}
+
+float tornado_priority (entity storm, entity prey)
+{
+	if (!prey || prey == storm.enemy || prey == storm.owner || prey.owner == storm.owner)
+		return 0;
+	if (!prey.takedamage || prey.health <= 0 || !prey.solid || (prey.effects & EF_NODRAW))
+		return 0;
+	if (prey.classname == "buddha_shield" || prey.classname == "buddha_firewalker")
+		return 0;
+	if (teamplay && prey.classname == "player" && (coop || storm.controller.team == prey.team))
+		return 0;
+	if (prey.mass >= 500*storm.scale)
+		return 0;
+	if (prey.flags2 & FL_ALIVE)
+		return 2;
+	if (!prey.movetype || prey.movetype == MOVETYPE_PUSH || prey.solid == SOLID_BSP)
+		return 0;
+	return 1;
+}
+
+// [2026-12-17] Komi - Sweep the victim's own hull before every lift or carry, including the final move before release.
+float tornado_place (entity victim, vector carrypos)
+{
+vector top;
+	top=victim.maxs;
+	// [2026-12-17] Komi - A ducking archer keeps the player hull even though tracearea chooses a hull from the box alone.
+	if (victim.hull == HULL_PLAYER && victim.size_z < 56)
+		top_z=victim.mins_z+56;
+	tracearea(victim.origin,carrypos,victim.mins,top,FALSE,victim);
+	if (trace_startsolid || trace_allsolid || trace_fraction < 1)
+		return FALSE;
+	setorigin(victim,carrypos);
+	return TRUE;
+}
+
+void tornado_release (entity storm)
+{
+entity victim;
+	victim=storm.enemy;
+	storm.enemy=world;
+	storm.movechain.movechain=world;
+	storm.movechain.chainmoved=SUB_Null;
+	if (victim != world && victim.movetype == MOVETYPE_NONE && victim.oldmovetype != MOVETYPE_NONE)
+	{
+		victim.movetype=victim.oldmovetype;
+		victim.flags(-)FL_ONGROUND;
+	}
+}
+
+// [2026-12-17] Komi - A removed passenger's slot can be reused before the tornado thinks again.
+float tornado_holding (entity storm)
+{
+entity victim;
+	victim=storm.enemy;
+	if (!victim)
+		return FALSE;
+	if (victim.movetype != MOVETYPE_NONE || !victim.oldmovetype || !victim.solid || victim.health <= 0)
+	{
+		tornado_release(storm);
+		return FALSE;
+	}
+	return TRUE;
+}
+
+// [2026-12-17] Komi - Only the funnel can ride the unchecked engine movechain through a gap too small for its passenger.
+void tornado_carry (void)
+{
+entity victim;
+	if (!tornado_holding(self.owner))
+		return;
+	victim=self.owner.enemy;
+	if (victim.flags2 & FL_TORNATO_SAFE)
+		return;
+	if (!tornado_place(victim,victim.origin + (self.origin - self.init_org)))
+	{
+		victim.safe_time=time+10;
+		tornado_release(self.owner);
+		return;
+	}
+	self.init_org=self.origin;
+}
+
+// [2026-12-17] Komi - Older saves can still have a passenger linked directly to the funnel.
+void tornado_attach (entity funnel)
+{
+	funnel.movechain=world;
+	funnel.init_org=funnel.origin;
+	funnel.chainmoved=tornado_carry;
+}
+
+void tornado_check_passenger (void)
+{
+	if (tornado_holding(self))
+		if (self.movechain.movechain)
+			tornado_attach(self.movechain);
+}
+
 void() tornato_die = [++24 .. 47]
 {
+	tornado_check_passenger();
 	if(cycle_wrapped)
 	{
 		if(self.enemy)
 		{
 			self.enemy.avelocity='0 500 0';
-			if(self.enemy.flags2&FL_ALIVE)
-				self.enemy.movetype=self.enemy.oldmovetype;
+			tornado_release(self);
 		}
 		if(self.movechain!=world)
 			remove(self.movechain);
 		remove(self);
+		return;
 	}
 	self.movechain.frame+=1;
 	if(self.movechain.frame>24)
@@ -189,7 +292,17 @@ void() tornato_die = [++24 .. 47]
 void() tornato_spin = [++0 .. 23]
 {
 float distance,content;
-float pick_up, spread;
+float pick_up, spread, smart, priority, bestpriority;
+
+	tornado_check_passenger();
+	smart=cvar("jsp_tornado");
+	if (smart && self.goalentity != world)
+	{
+		if (!tornado_priority(self,self.goalentity))
+			self.goalentity=world;
+		else if (!visible(self.goalentity))
+			self.goalentity=world;
+	}
 
 	if(time>self.lifetime||self.torncount<self.owner.torncount - 1)
 	{
@@ -255,7 +368,9 @@ float pick_up, spread;
 		if(!self.enemy.flags2&FL_TORNATO_SAFE)
 		{
 			self.enemy.velocity='0 0 0';
-			setorigin(self.enemy,org);
+			if (!tornado_place(self.enemy,org))
+				let_go=TRUE;
+			self.movechain.init_org=self.movechain.origin;
 		}
 		else
 		{
@@ -297,7 +412,6 @@ float pick_up, spread;
 			self.enemy.safe_time=time+3+let_go*7;//let them get thrown away from the tornado for a full 3 seconds
 			if(self.enemy.flags2&FL_ALIVE)
 			{
-				self.enemy.movetype=self.enemy.oldmovetype;
 				if(self.enemy.classname=="player_sheep")
 				{
 					sound(self.enemy,CHAN_VOICE,"misc/sheepfly.wav",1,ATTN_NORM);
@@ -306,7 +420,7 @@ float pick_up, spread;
 			}
 			if(!let_go)
 				self.enemy.avelocity_y=random(200*self.scale);
-			self.enemy=self.movechain.movechain=world;
+			tornado_release(self);
 		}
 		if(self.enemy.classname=="player")
 		{
@@ -345,6 +459,30 @@ float pick_up, spread;
 				}
 			sucker=sucker.chain;
 		}
+		if (smart && tornado_priority(self,self.goalentity) < 2)
+		{
+		float closest;
+			bestpriority=0;
+			closest=1001;
+			self.goalentity=world;
+			sucker=findradius(self.origin,1000);
+			while (sucker)
+			{
+				priority=tornado_priority(self,sucker);
+				if (priority && priority >= bestpriority)
+				{
+					distance=vlen(sucker.origin-self.origin);
+					if (priority > bestpriority || distance < closest)
+						if (visible(sucker))
+						{
+							self.goalentity=sucker;
+							bestpriority=priority;
+							closest=distance;
+						}
+				}
+				sucker=sucker.chain;
+			}
+		}
 		if(self.goalentity!=world&&visible(self.goalentity)&&self.goalentity.health>0)
 		{
 				seekspeed = random(150,333);
@@ -359,6 +497,8 @@ float pick_up, spread;
 					seekspeed+=vlen(self.goalentity.velocity);
 				self.velocity=(self.velocity*3+normalize(self.goalentity.origin-self.origin)*seekspeed*self.scale)*0.25;//too fast?
 		}
+		else if (smart)
+			self.goalentity=world;
 		else
 		{
 		float bestdist;
@@ -461,6 +601,8 @@ void tornato_merge (void)
 		self.scale=self.owner.scale=self.target_scale;
 		self.think=SUB_Null;
 		self.nextthink=-1;
+		if (self.goalentity.owner.enemy)
+			tornado_release(self.goalentity.owner);
 		remove(self.goalentity.owner);
 		remove(self.goalentity);
 	}
@@ -490,6 +632,8 @@ void funnal_touch (void)
 
 	if(self.aflag)
 	{
+		if (self.owner.enemy)
+			tornado_release(self.owner);
 		self.owner.think=SUB_Remove;
 		self.think=SUB_Remove;
 		return;
@@ -516,17 +660,16 @@ void funnal_touch (void)
 		setsize(self.owner,self.owner.mins+other.owner.mins,self.owner.maxs+other.owner.maxs);
 		tornato_merge();
 	}
-	else if(other!=self.movechain&&other.movetype&&other.mass<500*self.scale&&other.classname!="funnal")//Can't pick up or move extremely heavy objects, bounce off them?
+	else if(other!=self.owner.enemy&&other.movetype&&other.mass<500*self.scale&&other.classname!="funnal")//Can't pick up or move extremely heavy objects, bounce off them?
 	{
 		if(other.health&&other.takedamage&&other.solid!=SOLID_BSP)//Ignore health>1000?
 		{
 			if(!other.touch)
 				other.touch=obj_push;//Experimental
-			if(self.movechain==world&&other.safe_time<time)//&&self.scale>=1)
+			if(self.owner.enemy==world && other.safe_time<time)
+			if(tornado_place(other,self.origin+'0 0 4'))
 			{		
-				self.movechain=other;
-				other.flags(+)FL_MOVECHAIN_ANGLE;
-				setorigin(other,self.origin+'0 0 4');//maybe need to take on bounding box of captured enemy too?
+				tornado_attach(self);
 				other.velocity='0 0 0';
 				if(other.flags2&FL_ALIVE)
 					other.avelocity='0 0 0';
@@ -565,6 +708,7 @@ void funnal_touch (void)
 
 void() tornato_grow = [++48 .. 72]
 {
+	tornado_check_passenger();
 	if(cycle_wrapped)
 	{
 		self.movechain.scale=1;
@@ -629,7 +773,8 @@ vector org;
 	tornato.velocity_z=0;
 	tornato.scale=1;
 	if(visible(self.enemy)&&self.enemy.flags2&FL_ALIVE)//Infront too?
-		tornato.goalentity=self.enemy;
+		if (!cvar("jsp_tornado") || tornado_priority(tornato,self.enemy))
+			tornato.goalentity=self.enemy;
 	tornato.lifetime=time + 20;
 	tornato.think=tornato_grow;
 	thinktime tornato : 0;
