@@ -352,6 +352,196 @@ void archer_launcharrow (float arrowtype,vector spot1,vector spot2)
 	newmis.abslight=0.5;
 	thinktime newmis : 2.5;
 }
+// [2026-12-17] Komi - [JSH2 REDESIGN] Keep the player as the enemy even while aiming at the cover where they disappeared.
+string jsp_monstercover (void)
+{
+	return "Monsters Destroy Cover|With Advanced Monster Movement on the third and fourth difficulties, archers can shoot through ordinary breakable cover where they last saw you. They give up if it takes too long.";
+}
+
+float archer_cover_enabled (void)
+{
+	if (skill != 2 && skill != 3)
+		return FALSE;
+	if (self.enemy.classname != "player" || !(self.enemy.flags2 & FL_ALIVE) || self.enemy.health <= 0)
+		return FALSE;
+	if (self.enemy.artifact_active & ARTFLAG_STONED)
+		return FALSE;
+	if (hidden_player(self.enemy))
+		return FALSE;
+	if (!cvar("pr_monstermovement"))
+		return FALSE;
+	return cvar("jsp_monstercover");
+}
+
+// [2026-12-17] Komi - On archers the saved path_last identifies the sighting, trigger_field the obstacle and healthtime its HP before the last shot.
+void archer_leave_cover (void)
+{
+	self.trigger_field = self.path_last = world;
+	self.healthtime = 0;
+	if (self.monster_check > 0 && self.monster_check < time)
+		self.monster_check = 0 - (time + 2);
+	else
+		self.monster_check = 0;
+	self.monster_last_seen = '0 0 0';
+	self.attack_state = AS_STRAIGHT;
+	self.think = archer_run;
+	thinktime self : HX_FRAME_TIME;
+}
+
+// [2026-12-17] Komi - Match the actual offset bow position and test the first impact, including intervening allies.
+vector archer_muzzle (void)
+{
+	makevectors(self.angles);
+	return self.origin + v_forward*4 + v_right*10 + v_up*36;
+}
+
+float archer_cover_line (vector muzzle, vector endpoint)
+{
+	// [2026-12-17] Komi - MOVE_MISSILE (2) checks the extra 15 units where an arrow could graze another monster.
+	traceline(muzzle, endpoint, 2, self);
+	if (trace_fraction == 1 || trace_startsolid || trace_allsolid)
+		return FALSE;
+	return MonsterCover(trace_ent);
+}
+
+void archer_remember (void)
+{
+	self.path_last = self.enemy;
+	self.monster_last_seen = self.enemy.origin + self.enemy.view_ofs;
+	self.monster_check = time + 1.5;
+}
+
+// [2026-12-17] Komi - A player may duck into cover while the archer already has an arrow drawn.
+float archer_sight (void)
+{
+	if (!visible(self.enemy))
+		return FALSE;
+	if (archer_cover_enabled() && self.monster_check >= 0)
+		archer_remember();
+	return TRUE;
+}
+
+float archer_try_cover (void)
+{
+	vector muzzle, endpoint, side;
+	float seen, budget, has_cover;
+
+	if (!archer_cover_enabled())
+	{
+		self.path_last = world;
+		return FALSE;
+	}
+	// [2026-12-17] Komi - Losing sight can create a pursuit waypoint before the bow is ready. Leave unrelated scripted goals alone.
+	if (self.goalentity != self.enemy)
+		if (self.goalentity.classname != "waypoint" || self.goalentity.controller != self)
+			return FALSE;
+	if (self.monster_check < 0 && (0 - self.monster_check) > time)
+		return FALSE;
+
+	if (self.monster_check < 0)
+		self.monster_check = 0;
+	seen = visible(self.enemy);
+	if (seen)
+		archer_remember();
+	if (!seen && (self.path_last != self.enemy || self.monster_check < time))
+		return FALSE;
+
+	if (self.attack_finished > time || (self.attack_state == AS_WAIT && self.pausetime > time))
+		return FALSE;
+	muzzle = archer_muzzle();
+	endpoint = self.monster_last_seen;
+	if (normalize(endpoint - muzzle) * v_forward < 0.5)
+		return FALSE;
+	side = v_right * 24;
+	has_cover = archer_cover_line(muzzle, endpoint);
+	// [2026-12-17] Komi - A runner can vanish just past the edge of a pillar. Check only a narrow band beside the last clear ray.
+	if (!has_cover && !seen && trace_fraction == 1)
+	{
+		endpoint = self.monster_last_seen + side;
+		has_cover = archer_cover_line(muzzle, endpoint);
+		if (!has_cover)
+		{
+			endpoint = self.monster_last_seen - side;
+			has_cover = archer_cover_line(muzzle, endpoint);
+		}
+	}
+	if (!has_cover)
+		return FALSE;
+
+	// [2026-12-17] Komi - Allow about seven ordinary arrows. Tougher obstacles are faster to go around.
+	budget = 42;
+	if (self.classname == "monster_archer_lord")
+		budget = 84;
+	if (trace_ent.classname == "breakable_brush")
+		if (cvar("jsp_monsterdamage"))
+			budget *= skill;
+	if (trace_ent.health > budget)
+		return FALSE;
+
+	self.trigger_field = trace_ent;
+	self.monster_last_seen = endpoint;
+	self.healthtime = 0;
+	self.monster_check = time + 7;
+	self.attack_state = AS_MISSILE;
+	archerdraw();
+	return TRUE;
+}
+
+float archer_face_cover (void)
+{
+	if (self.path_last != self.enemy || self.monster_check < time || !archer_cover_enabled())
+		return FALSE;
+	if (self.trigger_field.health <= 0 || !self.trigger_field.takedamage)
+		return FALSE;
+	self.ideal_yaw = vectoyaw(self.monster_last_seen - self.origin);
+	ChangeYaw();
+	return TRUE;
+}
+
+void archer_cover_shot (void)
+{
+	vector muzzle;
+	float arrow;
+	if (!archer_face_cover())
+	{
+		archer_leave_cover();
+		return;
+	}
+	if (self.frame == $fire2)
+	{
+		muzzle = archer_muzzle();
+		if (visible(self.enemy))
+		{
+			traceline(muzzle, self.enemy.origin + self.enemy.view_ofs, 2, self);
+			if (trace_ent == self.enemy)
+			{
+				archer_leave_cover();
+				return;
+			}
+		}
+		if (!archer_cover_line(muzzle, self.monster_last_seen) || trace_ent != self.trigger_field ||
+			(self.healthtime > 0 && self.trigger_field.health >= self.healthtime))
+		{
+			archer_leave_cover();
+			self.monster_check = 0 - (time + 2);
+			return;
+		}
+		self.healthtime = self.trigger_field.health;
+		arrow = GREEN_ARROW;
+		if (self.netname == "monster_archer_ice")
+			arrow = BLUE_ARROW;
+		else if (self.classname == "monster_archer_lord")
+			arrow = RED_ARROW;
+		archer_launcharrow(arrow, muzzle, self.monster_last_seen);
+		self.attack_finished = time + random(.5,1);
+	}
+	if (cycle_wrapped)
+	{
+		self.frame = $draw10;
+		archerredraw();
+	}
+}
+
 /*-----------------------------------------
 	archerdrawdone - drawing his bow to fire
   -----------------------------------------*/
@@ -361,7 +551,7 @@ void archerdrawdone () [-- $tranA7..$tranA1]
 
 	walkmove(self.angles_y,0.5,FALSE);
 
-	if(visible(self.enemy))
+	if(archer_sight())
 		ai_face();
 
 	if(cycle_wrapped)
@@ -381,9 +571,14 @@ void archermissile () [++ $fire1..$fire4]
 float target_range,chance,ok,tspeed;
 vector spot1, spot2;
 
+	if (self.trigger_field)
+	{
+		archer_cover_shot();
+		return;
+	}
 	self.attack_state = AS_MISSILE;
 
-	if(visible(self.enemy))
+	if(archer_sight())
 		ai_face();
 	else
 	{
@@ -394,8 +589,7 @@ vector spot1, spot2;
 
 	if (self.frame == $fire2)	// FIRE!!!!
 	{
-		makevectors(self.angles);	
-		spot1 = self.origin + v_forward*4 + v_right * 10 + v_up * 36;
+		spot1 = archer_muzzle();
 		if(self.classname=="monster_archer_lord"||(self.netname=="monster_archer_ice"&&random()<0.3))
 		{
 			tspeed=vlen(self.enemy.velocity);
@@ -476,7 +670,7 @@ vector spot1, spot2;
 		self.frame = $draw10 ;
 		archerredraw();
 	}
-	else if(visible(self.enemy))
+	else if(archer_sight())
 		ai_face();
 }
 
@@ -489,6 +683,17 @@ void archerredraw () [++ $redraw1..$redraw12]
 {
 	self.attack_state = AS_MISSILE;
 
+	if (self.trigger_field)
+	{
+		if (!archer_face_cover())
+			archer_leave_cover();
+		else if (cycle_wrapped)
+			archermissile();
+		else if (self.frame == $redraw8)
+			sound(self, CHAN_WEAPON, "archer/draw.wav", 1, ATTN_NORM);
+		return;
+	}
+
 	archer_check_defense();
 
 	if (self.frame == $redraw8)
@@ -496,7 +701,7 @@ void archerredraw () [++ $redraw1..$redraw12]
 
 	if (cycle_wrapped)
 		archermissile();
-	else if(visible(self.enemy))
+	else if(archer_sight())
 		ai_face();
 	else
 	{
@@ -513,7 +718,7 @@ void archerdrawhold ()
 {
 float chance,startframe,endframe;
 
-	if(visible(self.enemy))
+	if(archer_sight())
 		ai_face();
 	else
 	{
@@ -585,6 +790,17 @@ float chance,startframe,endframe;
 void archerdraw () [++ $tranA1..$tranA13]
 {
 
+	if (self.trigger_field)
+	{
+		if (!archer_face_cover())
+			archer_leave_cover();
+		else if (cycle_wrapped)
+			archermissile();
+		else if (self.frame == $tranA6)
+			sound(self, CHAN_WEAPON, "archer/draw.wav", 1, ATTN_NORM);
+		return;
+	}
+
 	archer_check_defense();
 
 	if (self.frame == $tranA1)	// See if he should even try to shoot
@@ -606,7 +822,7 @@ void archerdraw () [++ $tranA1..$tranA13]
 
 	if (cycle_wrapped)  // Archer has drawn the arrow
 		archerdrawhold();
-	else if (visible(self.enemy))
+	else if (archer_sight())
 		ai_face();
 	else
 	{
@@ -655,6 +871,14 @@ void archer_run(void)
 			else
  				sound (self, CHAN_BODY, "archer/growl3.wav", 1, ATTN_NORM);
 		}
+	}
+
+	if (self.think == archer_run)
+	{
+		if (self.trigger_field)
+			archer_leave_cover();
+		if (archer_try_cover())
+			return;
 	}
 
 	// [2026-12-17] Komi - Resume pursuit after the bow pause if the target has slipped out of sight.

@@ -1348,10 +1348,14 @@ Will return a normalized offset vector based on the targ's
 light level, used for monster aiming at shadow-hiding players.
 =============================================================
 */
+void archer_run(void);
 vector aim_adjust (entity targ)
 {
 float ofs;
 vector vofs;
+	// [2026-12-17] Komi - A deliberate shot at a visible obstacle must not sample the hidden player's position or light level.
+	if (self.th_run == archer_run && self.trigger_field != world)
+		return '0 0 0';
 	if(!targ)
 		return '0 0 0';
 
