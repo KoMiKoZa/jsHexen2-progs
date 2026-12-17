@@ -226,6 +226,220 @@ float r;
 	sound(self, CHAN_BODY, self.noise, random(0.7, 1), ATTN_NORM);
 }
 
+// [2026-12-17] Komi - [JSH2 REDESIGN] Let a waiting spider close in along its perch before it jumps.
+string jsp_spiderclimbing (void)
+{
+	return "Spider Climbing|Ambush spiders can crawl along a flat wall or ceiling toward you before they pounce. Triggered ambushes and ground spiders keep their usual attacks.|off";
+}
+
+// [2026-12-17] Komi - The model's feet rest on the surface, but the crouch hull needs a clear 32 by 32 by 28 space to launch.
+vector spider_launch_origin (vector feet, vector normal)
+{
+float gap;
+	if (normal_z < -0.99)
+		return feet - '0 0 28';
+	gap = fabs(normal_x);
+	gap += fabs(normal_y);
+	return feet + normal * (16 * gap) - '0 0 14';
+}
+
+void spider_detach (void)
+{
+vector start;
+	// [2026-12-17] Komi - Killed clears movedir before SpiderDie. The center of the attached hit box still points out from the wall.
+	start = spider_launch_origin(self.origin, normalize(self.mins + self.maxs));
+	if (self.spiderType & 1)
+		setsize(self, '-12 -12 0', '12 12 16');
+	else
+		setsize(self, '-16 -16 0', '16 16 26');
+	setorigin(self, start);
+	self.spiderGoPause = 35;
+	self.view_ofs = '0 0 22';
+	self.flags(-)FL_FLY;
+	self.flags(-)FL_ONGROUND;
+}
+
+float spider_prey (void);
+
+// [2026-12-17] Komi - Once the player disappears, drop away from the surface without steering toward their hidden position.
+void spider_release (float pounce)
+{
+vector delta;
+float flight;
+	if (!pounce && !spider_prey())
+		self.goalentity = self.enemy = world;
+	spider_detach();
+	self.spiderActiveCount = -1;
+	self.velocity = self.movedir * 70;
+	if (pounce)
+	{
+		delta = self.enemy.origin - self.origin;
+		flight = vlen(delta) / 360;
+		if (flight < 0.3)
+			flight = 0.3;
+		if (flight > 0.65)
+			flight = 0.65;
+		self.velocity = delta * (1 / flight);
+		self.velocity_z += cvar("sv_gravity") * flight * 0.5;
+		if (self.movedir_z < -0.99 && self.velocity_z > -60)
+			self.velocity_z = -60;
+		if (vlen(self.velocity) > 400)
+			self.velocity = normalize(self.velocity) * 400;
+	}
+	self.movetype = MOVETYPE_TOSS;
+	self.last_attack = time;
+	self.think = SpiderJumpOffWall;
+	thinktime self : 0.05;
+}
+
+float spider_prey (void)
+{
+	if (self.enemy.classname != "player" || self.enemy.health <= 0 || hidden_player(self.enemy))
+		return FALSE;
+	if (!(self.enemy.flags2 & FL_ALIVE) || (self.enemy.artifact_active & ARTFLAG_STONED))
+		return FALSE;
+	return visible(self.enemy);
+}
+
+// [2026-12-17] Komi - Some ambushes start partly inside the wall. Find the actual face from Raven's outward sight point first.
+float spider_grip (void)
+{
+vector eye, normal, feet, start, extent, center;
+	if (!cvar("jsp_spiderclimbing") || !spider_prey())
+		return FALSE;
+	eye = self.origin + self.view_ofs;
+	traceline(eye, self.origin - self.movedir * 12, TRUE, self);
+	if (trace_fraction == 1 || trace_startsolid || trace_ent != world)
+		return FALSE;
+	normal = trace_plane_normal;
+	if (normal * self.movedir < 0.99 || (normal_z != 0 && normal_z != -1))
+		return FALSE;
+	feet = trace_endpos + normal;
+	start = spider_launch_origin(feet, normal);
+	tracearea(start, start, '-16 -16 0', '16 16 28', FALSE, self);
+	if (trace_startsolid || trace_allsolid || trace_fraction != 1)
+		return FALSE;
+
+	self.movedir = normal;
+	self.use = monster_use;
+	self.goalentity = self.enemy;
+	self.velocity = '0 0 0';
+	self.view_ofs = normal * 12;
+	extent = '16 16 16';
+	if (self.spiderType & 1)
+		extent = '12 12 12';
+	center = normal * extent_x;
+	if (normal_z == 0 && extent_z > 14)
+		extent_z = 14;
+	setsize(self, center - extent, center + extent);
+	setorigin(self, feet);
+	// [2026-12-17] Komi - The ground pause threshold is always positive. Its negative value stores the crawl deadline across saves.
+	self.spiderGoPause = 0 - (time + 1.6);
+	self.think = SpiderRun;
+	thinktime self : 0.05;
+	sound(self, CHAN_VOICE, "spider/pain.wav", 1, ATTN_NORM);
+	return TRUE;
+}
+
+float spider_turn (float current, float wantedAngle)
+{
+float change;
+	if (wantedAngle > 180)
+		wantedAngle -= 360;
+	change = wantedAngle - current;
+	if (change > 180)
+		change -= 360;
+	if (change < -180)
+		change += 360;
+	if (change > 24)
+		change = 24;
+	if (change < -24)
+		change = -24;
+	current += change;
+	if (current > 180)
+		current -= 360;
+	if (current < -180)
+		current += 360;
+	return current;
+}
+
+void spider_crawl (void)
+{
+vector delta, along, next, start, end, side, wallangle;
+float distance;
+	if (!cvar("jsp_spiderclimbing") || !spider_prey() || vlen(self.velocity) > 1)
+	{
+		spider_release(FALSE);
+		return;
+	}
+
+	delta = self.enemy.origin - self.origin;
+	along = delta - self.movedir * (delta * self.movedir);
+	distance = vlen(along);
+	if (distance < 32 || time >= 0 - self.spiderGoPause || delta * self.movedir < 8)
+	{
+		spider_release(TRUE);
+		return;
+	}
+
+	// [2026-12-17] Komi - Turn in the surface plane so the feet stay planted even while running straight down a wall.
+	if (self.movedir_z < -0.99)
+	{
+		if (self.angles_z != 180)
+		{
+			self.angles = '0 0 180';
+			self.angles_y = vectoyaw(along);
+			if (self.angles_y > 180)
+				self.angles_y -= 360;
+		}
+		self.angles_y = spider_turn(self.angles_y, vectoyaw(along));
+		makevectors(self.angles);
+		along = v_forward;
+	}
+	else
+	{
+		side_x = 0 - self.movedir_y;
+		side_y = self.movedir_x;
+		side_z = 0;
+		wallangle_x = along * side;
+		wallangle_y = along_z;
+		wallangle_z = 0;
+		if (self.angles_z != -90)
+			self.angles_x = -90;
+		self.angles_x = spider_turn(self.angles_x, vectoyaw(wallangle));
+		self.angles_y = vectoyaw(side);
+		self.angles_z = -90;
+		wallangle = '0 0 0';
+		wallangle_y = self.angles_x;
+		makevectors(wallangle);
+		along = side * v_forward_x + '0 0 1' * v_forward_y;
+	}
+
+	// [2026-12-17] Komi - Sweep the takeoff space too, so the spider always has a place to fall if its next foothold is missing.
+	next = self.origin + normalize(along) * (4 + self.speed * 0.5);
+	start = spider_launch_origin(self.origin, self.movedir);
+	end = spider_launch_origin(next, self.movedir);
+	tracearea(start, end, '-16 -16 0', '16 16 28', FALSE, self);
+	if (trace_fraction < 1 || trace_startsolid || trace_allsolid)
+	{
+		spider_release(TRUE);
+		return;
+	}
+	traceline(next + self.movedir * 3, next - self.movedir * 3, TRUE, self);
+	if (trace_startsolid || trace_fraction == 1 || trace_ent != world || trace_plane_normal * self.movedir < 0.999)
+	{
+		spider_release(TRUE);
+		return;
+	}
+	setorigin(self, trace_endpos + self.movedir);
+
+	if (self.frame == $swalk1 || self.frame == $swalk9)
+		spider_noise();
+	thinktime self : 0.05;
+	// [2026-12-17] Komi - Relink at the tested position so crossing a trigger can still hurt or teleport the spider.
+	walkmove(0, 0, FALSE);
+}
+
 void spider_onwall_awakened ()
 {
 	self.use=monster_use;
@@ -259,7 +473,8 @@ void spider_onwall_wait () [++ $swait1..$swait25]
 	thinktime self : 0.1;
 	if(random()<0.5)
 		if(LocateTarget())
-			spider_onwall_awakened();
+			if (!spider_grip())
+				spider_onwall_awakened();
 }
 	
 void spider_onwall_wait_init ()
@@ -362,6 +577,13 @@ void SpiderDie(void) [++ $sdeath1..$sdeath20]
 {
 	if(self.frame == $sdeath1)
 	{
+		if (self.spiderGoPause < 0)
+		{
+			// [2026-12-17] Komi - Carry the corpse clear before losing the monster hull offset at the end of the animation.
+			self.velocity = normalize(self.mins + self.maxs) * 60;
+			spider_detach();
+			self.angles_x = self.angles_z = 0;
+		}
 		sound(self, CHAN_VOICE, "spider/death.wav", 1, ATTN_NORM);
 		self.flags(-)FL_FLY;
 		if(!self.flags&FL_ONGROUND)
@@ -387,7 +609,9 @@ void SpiderPain(entity attacker, float total_damage)
 		return;
 
 	sound(self, CHAN_VOICE, "spider/pain.wav", 1, ATTN_NORM);
-	if(self.flags&FL_FLY)		//on wall
+	if (self.spiderGoPause < 0)
+		spider_release(FALSE);
+	else if(self.flags&FL_FLY)		//on wall
 	{
 		spider_onwall_awakened();
 	}
@@ -506,7 +730,11 @@ void SpiderJumpOffWall(void) [++ $sjump1..$sjump11]
 		else
 			self.angles_z/=1.5;
 	}
-	ai_face();
+	// [2026-12-17] Komi - During a climbing spider's fall, stop tracking a player who hides, dies or leaves the server.
+	if (self.spiderActiveCount < 0 && !spider_prey())
+		self.goalentity = self.enemy = world;
+	else
+		ai_face();
 
 	if(self.flags&FL_ONGROUND)
 		if(self.movetype!=MOVETYPE_STEP)
@@ -521,6 +749,15 @@ void SpiderJumpOffWall(void) [++ $sjump1..$sjump11]
 			self.movetype=MOVETYPE_STEP;
 			self.angles_x=0;
 			self.angles_z=0;
+			if (self.spiderActiveCount < 0)
+			{
+				self.spiderActiveCount = 0;
+				if (self.enemy == world)
+				{
+					ai_lost_enemy();
+					return;
+				}
+			}
 			self.frame=$sattak7;
 			self.think = SpiderMeleeBegin;
 		}
@@ -598,6 +835,11 @@ void SpiderPause(void) [++ $swait1..$swait26]
 
 void SpiderRun(void) [++ $swalk1..$swalk16]
 {
+	if (self.spiderGoPause < 0)
+	{
+		spider_crawl();
+		return;
+	}
 	if((self.spiderActiveCount += 1) > self.spiderGoPause && random()>skill/5)
 	{ // Pause for a bit
 		SpiderPauseInit();
