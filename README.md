@@ -213,6 +213,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `e11eca1` | 2026-12-17 | Spider walk animation | **[JSH2 REDESIGN]** With Spider Climbing on, spiders could look stiff as they turned onto a wall or ceiling. They now keep the same walking rhythm they use on the ground. |
 | `935b54b` | 2026-12-17 | Spider surface pursuit | **[JSH2 REDESIGN]** Spiders could gather below a perch without reaching you. With Spider Climbing on and a matching engine, they can climb solid objects, round corners, follow the underside of an overhang and jump onto a nearby perch. They can pounce from the rim if you occupy the landing. Spider Latch remains independent. |
 | `4306c39` | 2026-12-17 | Spider descent | **[JSH2 REDESIGN]** With Spider Climbing on, spiders can step off a ledge when an overhang blocks their jump. They need a clear path to a dry landing near your height. |
 | `5f96412` | 2026-12-17 | Spider pursuit and bites | **[JSH2 REDESIGN]** With Spider Climbing on, a spider that used to circle below you can take a shortcut up a wall. It needs a clear approach and room to land. With Spider Latch on, the spider uses its usual attack animation, bite damage and chance to bite again. The number of hits during a grab can vary. |
