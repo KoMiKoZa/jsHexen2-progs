@@ -657,6 +657,11 @@ void archer_run(void)
 		}
 	}
 
+	// [2026-12-17] Komi - Resume pursuit after the bow pause if the target has slipped out of sight.
+	if (self.attack_state == AS_WAIT && time >= self.pausetime && !(self.spawnflags & ARCHER_STUCK))
+		if (!visible(self.enemy))
+			self.attack_state = AS_STRAIGHT;
+
 	if  ((self.spawnflags & ARCHER_STUCK) || (self.attack_state == AS_WAIT))
 	{
 		AdvanceFrame($waitA1,$waitA18);
