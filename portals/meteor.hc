@@ -203,7 +203,7 @@ vector top;
 	return TRUE;
 }
 
-void tornado_release (entity storm)
+void tornado_release (entity storm, float grace, float thrown_or_escaped)
 {
 entity victim;
 	victim=storm.enemy;
@@ -214,19 +214,38 @@ entity victim;
 	{
 		victim.movetype=victim.oldmovetype;
 		victim.flags(-)FL_ONGROUND;
+		// [2026-12-17] Komi - Let a passenger clear the funnel before contact or suction can bring it back.
+		if (grace > 0)
+			victim.upside_down=time+grace;
+		// [2026-12-17] Komi - A fading or merging funnel must leave the shared charge and Blast timer alone.
+		if (thrown_or_escaped)
+			victim.safe_time=time+grace;
 	}
 }
 
 // [2026-12-17] Komi - A removed passenger's slot can be reused before the tornado thinks again.
-float tornado_holding (entity storm)
+float tornado_holding (entity storm, vector center)
 {
 entity victim;
+vector offset;
 	victim=storm.enemy;
 	if (!victim)
 		return FALSE;
 	if (victim.movetype != MOVETYPE_NONE || !victim.oldmovetype || !victim.solid || victim.health <= 0)
 	{
-		tornado_release(storm);
+		tornado_release(storm,0,FALSE);
+		return FALSE;
+	}
+
+	// [2026-12-17] Komi - Portal mistook the funnel's own lift for an escape and canceled Hexen II's timed hold.
+	offset=victim.origin-center;
+	if ((victim.flags2 & FL_TORNATO_SAFE) ||
+		offset_x < storm.mins_x || offset_x > storm.maxs_x ||
+		offset_y < storm.mins_y || offset_y > storm.maxs_y ||
+		offset_z < storm.mins_z || offset_z > storm.maxs_z)
+	{
+		victim.flags2(-)FL_TORNATO_SAFE;
+		tornado_release(storm,10,TRUE);
 		return FALSE;
 	}
 	return TRUE;
@@ -236,15 +255,13 @@ entity victim;
 void tornado_carry (void)
 {
 entity victim;
-	if (!tornado_holding(self.owner))
+	// [2026-12-17] Komi - The funnel has already moved, so compare the passenger with its previous position.
+	if (!tornado_holding(self.owner,self.init_org))
 		return;
 	victim=self.owner.enemy;
-	if (victim.flags2 & FL_TORNATO_SAFE)
-		return;
 	if (!tornado_place(victim,victim.origin + (self.origin - self.init_org)))
 	{
-		victim.safe_time=time+10;
-		tornado_release(self.owner);
+		tornado_release(self.owner,10,TRUE);
 		return;
 	}
 	self.init_org=self.origin;
@@ -260,7 +277,7 @@ void tornado_attach (entity funnel)
 
 void tornado_check_passenger (entity storm)
 {
-	if (tornado_holding(storm))
+	if (tornado_holding(storm,storm.origin))
 		if (storm.movechain.movechain)
 			tornado_attach(storm.movechain);
 }
@@ -286,7 +303,7 @@ void() tornato_die = [++24 .. 47]
 		if(self.enemy)
 		{
 			self.enemy.avelocity='0 500 0';
-			tornado_release(self);
+			tornado_release(self,3,FALSE);
 		}
 		if(self.movechain!=world)
 			remove(self.movechain);
@@ -370,26 +387,12 @@ float pick_up, spread, smart, priority, bestpriority;
 	float let_go;
 		self.velocity=self.velocity*0.5;
 		org=self.origin;
-		if(self.enemy.size_z>=self.size_z)
-			org=self.origin;
-		else
+		if(self.enemy.size_z<self.size_z)
 			org_z+=random(10)*self.scale+4*self.scale;
 
-		if(vlen(self.enemy.origin-self.origin))
-			let_go=TRUE;
-		
-		if(!self.enemy.flags2&FL_TORNATO_SAFE)
-		{
-			self.enemy.velocity='0 0 0';
-			if (!tornado_place(self.enemy,org))
-				let_go=TRUE;
-			self.movechain.init_org=self.movechain.origin;
-		}
-		else
-		{
-			self.enemy.flags2(-)FL_TORNATO_SAFE;
-			let_go=TRUE;
-		}
+		self.enemy.velocity='0 0 0';
+		let_go=!tornado_place(self.enemy,org);
+		self.movechain.init_org=self.movechain.origin;
 //FIXME:  throw the Sheep
 		if(!let_go&&self.enemy!=world&&!self.enemy.flags2&FL_ALIVE)//Don't let go of it if it's not a creature
 			if(random()>=0.4||self.goalentity==world||(!visible(self.goalentity))||self.goalentity.health<=0)
@@ -422,9 +425,6 @@ float pick_up, spread, smart, priority, bestpriority;
 					self.enemy.velocity_y=random(200*self.scale,-200*self.scale);
 				}
 			self.pain_finished=time;
-			self.enemy.safe_time=time+3+let_go*7;//let them get thrown away from the tornado for a full 3 seconds
-			// [2026-12-17] jsH2+ Give the throw the same head start against suction and contact as against recapture.
-			self.enemy.upside_down=self.enemy.safe_time;
 			if(self.enemy.flags2&FL_ALIVE)
 			{
 				if(self.enemy.classname=="player_sheep")
@@ -435,7 +435,7 @@ float pick_up, spread, smart, priority, bestpriority;
 			}
 			if(!let_go)
 				self.enemy.avelocity_y=random(200*self.scale);
-			tornado_release(self);
+			tornado_release(self,3+let_go*7,TRUE);
 		}
 		if(self.enemy.classname=="player")
 		{
@@ -461,7 +461,7 @@ float pick_up, spread, smart, priority, bestpriority;
 				pick_up=FALSE;
 			if(teamplay&&sucker.classname=="player"&&(coop||self.controller.team==sucker.team))
 				pick_up=FALSE;
-			if(pick_up&&sucker.takedamage&&sucker.health&&sucker!=self.enemy&&sucker.mass<500*self.scale&&visible(sucker)&&sucker!=self.owner&&sucker.owner!=self.owner)
+			if(pick_up&&sucker.takedamage&&sucker.health>0&&sucker!=self.enemy&&sucker.mass<500*self.scale&&visible(sucker)&&sucker!=self.owner&&sucker.owner!=self.owner)
 				if(sucker.movetype&&sucker.movetype!=MOVETYPE_PUSH)
 				{
 					seekspeed=(500 - vlen(sucker.origin-self.origin));
@@ -617,7 +617,7 @@ void tornato_merge (void)
 		self.think=SUB_Null;
 		self.nextthink=-1;
 		if (self.goalentity.owner.enemy)
-			tornado_release(self.goalentity.owner);
+			tornado_release(self.goalentity.owner,3,FALSE);
 		remove(self.goalentity.owner);
 		remove(self.goalentity);
 	}
@@ -648,7 +648,7 @@ void funnal_touch (void)
 	if(self.aflag)
 	{
 		if (self.owner.enemy)
-			tornado_release(self.owner);
+			tornado_release(self.owner,3,FALSE);
 		self.owner.think=SUB_Remove;
 		self.think=SUB_Remove;
 		return;
@@ -681,7 +681,10 @@ void funnal_touch (void)
 		if(other.upside_down>=time)
 			return;
 
-		if(other.health&&other.takedamage&&other.solid!=SOLID_BSP)//Ignore health>1000?
+		// [2026-12-17] Komi - A dying monster can still touch the funnel with negative health on every tick.
+		if(other.takedamage&&other.health<=0)
+			return;
+		if(other.takedamage&&other.solid!=SOLID_BSP)
 		{
 			if(!other.touch)
 				other.touch=obj_push;//Experimental
@@ -689,6 +692,7 @@ void funnal_touch (void)
 			if(tornado_place(other,self.origin+'0 0 4'))
 			{		
 				tornado_attach(self);
+				other.flags(-)FL_ONGROUND;
 				other.velocity='0 0 0';
 				if(other.flags2&FL_ALIVE)
 					other.avelocity='0 0 0';
