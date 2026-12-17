@@ -1153,6 +1153,9 @@ void ClassChangeWeapon(void)
 			self.weaponmodel = "models/icestaff.mdl";
 		break;
 		case IT_WEAPON3:
+			// [2026-12-17] Komi - A saved fire button can launch another tornado during redraw before the first live input arrives.
+			if(self.th_weapon==meteor_power_fire)
+				self.button0=FALSE;
 			self.th_weapon=meteor_select;
 			self.weaponmodel = "models/meteor.mdl";
 		break;

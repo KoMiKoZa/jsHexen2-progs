@@ -816,6 +816,10 @@ void() Cru_Met_Attack;
 
 void meteor_power_fire (void)
 {
+	// [2026-12-17] Komi - Hold the last recoil pose until the next tornado is due without blocking weapon switches with attack_finished.
+	if(self.weaponframe==$fire9 && self.weaponframe_cnt>time+0.001)
+		return;
+
 	self.wfs = advanceweaponframe($fire1,$fire9);
 	self.th_weapon=meteor_power_fire;
 	// [2026-12-17] Komi - Keep the tornado cycle running between shots without flashing the idle pose.
@@ -825,7 +829,11 @@ void meteor_power_fire (void)
 		meteor_ready_loop();
 	}
 	else if(self.weaponframe==$fire1 && self.attack_finished<=time)	// [2026-11-14] jsH2+ was $fire2: the tornado leaves on the press like the normal meteor, not a think later
+	{
+		// [2026-12-17] Komi - Keep the original nine-step recovery even when the firing animation plays faster.
+		self.weaponframe_cnt=time+9*HX_FRAME_TIME;
 		FireMeteorTornado();
+	}
 }
 
 void meteor_fire (void)
@@ -844,9 +852,8 @@ void meteor_fire (void)
 
 void() Cru_Met_Attack =
 {
-	// [2026-11-14] jsH2+ the tomed shot sets no cooldown, so W_Attack calls this every server frame while fire is held;
-	// its "thinktime self : 0" would step the cycle once per server frame, and the think chain already drives it.
-	if(self.th_weapon==meteor_power_fire)
+	// [2026-12-17] Komi - A held button can restart the attack during a saved game redraw, before the tornado recovery has elapsed.
+	if(self.th_weapon==meteor_power_fire || self.weaponframe_cnt>time)
 		return;
 	if(self.artifact_active&ART_TOMEOFPOWER)
 		self.th_weapon=meteor_power_fire;
@@ -857,6 +864,7 @@ void() Cru_Met_Attack =
 
 void meteor_ready_loop (void)
 {
+	self.weaponframe_cnt=0;
 	self.weaponframe = $idle;
 	self.th_weapon=meteor_ready_loop;
 }
@@ -877,6 +885,7 @@ void meteor_select (void)
 
 void meteor_deselect (void)
 {
+	self.weaponframe_cnt=0;
 	self.wfs = advanceweaponframe($Select16,$Select1);
 	self.th_weapon=meteor_deselect;
 
