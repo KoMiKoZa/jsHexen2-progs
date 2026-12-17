@@ -1253,6 +1253,8 @@ float poof_speed;
 	if((t.spawnflags&2||self.spawnflags&16)&&other.classname=="player")
 		other.velocity='0 0 0';//Kill all player's velocity
 
+	if (other.classname == "player")
+		SpiderReleasePlayer(other, 200);
 	setorigin (other, t.origin);
 
 	if (!self.spawnflags & SILENT) 

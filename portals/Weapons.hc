@@ -1095,6 +1095,8 @@ void() W_WeaponFrame =
 {
 	ImpulseCommands ();
 
+	if (SpiderLatched(self))
+		return;
 	if (time < self.attack_finished)
 		return;
 
@@ -1307,10 +1309,34 @@ float W_SavedWeaponReady (void)
 // [2026-12-17] Komi - Sign-on restores an idle weapon in place, while interrupted attacks and switches still use Raven's recovery.
 void JSH2_RestoreWeapon (void)
 {
-	if(W_SavedWeaponReady())
+	if(SpiderLatched(self))
+		SpiderStopWeapon(self);
+	else if(W_SavedWeaponReady())
 		self.button0=FALSE;
 	else
 		ClassChangeWeapon();
+}
+
+// [2026-12-17] Komi - Cancel active charge and repeat-fire callbacks under the spider without cycling a ready weapon.
+void SpiderStopWeapon (entity host)
+{
+entity previous;
+	previous = self;
+	self = host;
+	self.monster_stage = self.button0;
+	self.button0 = FALSE;
+	if (!W_SavedWeaponReady())
+	{
+		stopSound(self, CHAN_WEAPON);
+		if (!(self.effects & EF_TORCHLIGHT))
+			if (self.th_weapon == sunstaff_fire_loop || (self.th_weapon == lightning_fire_normal && !self.lefty))
+				self.effects(-)EF_BRIGHTLIGHT;
+		// [2026-12-17] Komi - Reinitialize only the weapon. A class reset would give a crouching player standing bounds.
+		self.oldweapon = 0;
+		self.weaponframe_cnt = 0;
+		W_SetCurrentAmmo();
+	}
+	self = previous;
 }
 
 void W_SetCurrentWeapon (void) 

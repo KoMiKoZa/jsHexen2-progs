@@ -301,6 +301,342 @@ float spider_prey (void)
 	return visible(self.enemy);
 }
 
+// [2026-12-17] Komi - [JSH2 REDESIGN] Small spiders can make a short, dodgeable leap at the player's face.
+string jsp_spiderlatch (void)
+{
+	return "Spider Latch|Small spiders can grab your face for up to three seconds. Use a Disc, teleport, dive underwater or land hard to escape. Your weapon returns when the spider lets go.|off";
+}
+
+
+void SpiderLatchFlight ();
+void SpiderLatchWindup ();
+void SpiderLatchRecover ();
+void SpiderJumpTouch ();
+
+// [2026-12-17] Komi - Keep Raven's save layout. Players have no patrol route, so path_last links the spider and monster_duration times immunity.
+float SpiderLatched (entity host)
+{
+	return host.path_last != world && host.path_last.owner == host && host.path_last.think == SpiderLatchHold;
+}
+
+// [2026-12-17] Komi - Raven's chase camera clears the eye offset and positions its camera from the projectile origin instead.
+vector SpiderFace (entity host)
+{
+	if (host.viewentity.classname == "chasecam")
+		return host.origin + host.proj_ofs + '0 0 6';
+	return host.origin + host.view_ofs;
+}
+
+float SpiderProtected (entity host)
+{
+	if (host.classname != "player" || host.health <= 0 || !(host.flags2 & FL_ALIVE) || host.deadflag)
+		return TRUE;
+	if ((host.flags & FL_GODMODE) || host.invincible_time > time || host.teleport_time > time ||
+		host.sheep_time > time || host.camera_time > time || (host.artifact_active & ARTFLAG_STONED))
+		return TRUE;
+	return host.waterlevel == 3 || (host.waterlevel && host.watertype == CONTENT_LAVA);
+}
+
+// [2026-12-17] Komi - The owner exemption lets the spider clear the victim's hull without blocking movement or making it immune to teammates.
+void SpiderLatchRecover ()
+{
+vector delta;
+	if (self.owner != world)
+	{
+		delta = self.origin - self.owner.origin;
+		if (fabs(delta_x) > 30 || fabs(delta_y) > 30 || delta_z > self.owner.maxs_z + 1 ||
+			delta_z < self.owner.mins_z - 17 || self.owner.health <= 0 || time >= self.monster_duration)
+			self.owner = world;
+	}
+	self.angles_x = self.angles_x * 0.5;
+	self.frame = $sjump10;
+	if (self.owner == world && (self.flags & FL_ONGROUND))
+	{
+		self.angles_x = 0;
+		self.movetype = MOVETYPE_STEP;
+		self.think = SpiderRun;
+	}
+	thinktime self : 0.05;
+}
+
+void SpiderReleasePlayer (entity host, float force)
+{
+entity bug;
+vector dir, start, end, yaw;
+	if (!SpiderLatched(host))
+		return;
+	bug = host.path_last;
+	host.path_last = world;
+	host.monster_duration = time + 3;
+	bug.abslight = 0;
+	bug.monster_stage = 0;
+	bug.monster_duration = time + 0.55;
+	bug.flags(-)FL_ONGROUND;
+	bug.movetype = MOVETYPE_TOSS;
+	bug.touch = obj_push;
+	bug.think = SpiderLatchRecover;
+	thinktime bug : 0.03;
+	bug.frame = $sjump9;
+	bug.jump_flag = time + 4;
+	bug.attack_state = AS_STRAIGHT;
+	yaw = '0 0 0';
+	yaw_y = host.v_angle_y;
+	makevectors(yaw);
+	dir = v_forward;
+	// [2026-12-17] Komi - The eye anchor can be inside a wall or a low ceiling. Start the throw inside the player's clear space.
+	start = host.origin;
+	if (host.maxs_z > 29)
+		start_z += host.maxs_z - 29;
+	end = start + dir * 36;
+	tracearea(start, end, '-16 -16 0', '16 16 28', FALSE, bug);
+	if (trace_fraction < 1 || trace_startsolid || trace_allsolid)
+	{
+		dir = dir * -1;
+		end = start + dir * 36;
+		tracearea(start, end, '-16 -16 0', '16 16 28', FALSE, bug);
+	}
+	if (trace_fraction == 1 && !trace_startsolid && !trace_allsolid)
+	{
+		start = end;
+		bug.owner = world;
+	}
+	setorigin(bug, start);
+	bug.velocity = dir * force;
+	bug.velocity_z = force * 0.55;
+}
+
+void SpiderLatchBurn (entity host, entity flame, float amount)
+{
+entity bug;
+	if (!SpiderLatched(host))
+		return;
+	bug = host.path_last;
+	SpiderReleasePlayer(host, 240);
+	T_Damage(bug, flame, flame, amount);
+}
+
+// [2026-12-17] Komi - Follow the victim on the server for other players and keep one damage schedule through camera changes and saves.
+void SpiderLatchHold ()
+{
+entity host;
+float elapsed, reach, bite;
+vector yaw;
+	host = self.owner;
+	if (host == world || host.path_last != self)
+	{
+		self.owner = world;
+		self.abslight = 0;
+		self.movetype = MOVETYPE_TOSS;
+		self.think = SpiderLatchRecover;
+		thinktime self : 0.03;
+		return;
+	}
+	if (!cvar("jsp_spiderlatch") || SpiderProtected(host) || time >= self.monster_duration ||
+		self.health <= 0 || self.frozen > 0)
+	{
+		SpiderReleasePlayer(host, 200);
+		return;
+	}
+	elapsed = time + 3 - self.monster_duration;
+	yaw = '0 0 0';
+	yaw_y = host.v_angle_y;
+	makevectors(yaw);
+	self.angles = yaw;
+	self.angles_x = -90;
+	self.velocity = '0 0 0';
+	reach = 8;
+	self.frame = $sjump9;
+	if (elapsed < 0.16)
+	{
+		reach = 28 - elapsed * 125;
+		self.frame = $sjump7;
+	}
+	else if (elapsed > 2.65)
+	{
+		reach += (elapsed - 2.65) * 46;
+		self.frame = $sjump7;
+	}
+	else if (floor(elapsed * 6) & 1)
+		self.frame = $sjump8;
+	bite = elapsed - 1;
+	if (elapsed > 1.5)
+		bite = elapsed - 2.5;
+	if (bite >= -0.24 && bite < 0.15)
+		self.frame = $sbite7 + floor(bite * 20);
+	setorigin(self, SpiderFace(host) + v_forward * reach + '0 0 2');
+	thinktime self : 0.025;
+	if ((!self.monster_stage && elapsed >= 1) || (self.monster_stage == 1 && elapsed >= 2.5))
+	{
+		self.monster_stage += 1;
+		sound(self, CHAN_VOICE, "spider/bite.wav", 1, ATTN_NORM);
+		T_Damage(host, self, self, 5);
+	}
+}
+
+void SpiderLatchTouch ()
+{
+entity host, slot;
+vector delta, yaw;
+float index, frontGap;
+	host = other;
+	if (self.think != SpiderLatchFlight || self.health <= 0)
+		return;
+	if (host != self.enemy || hidden_player(host) || SpiderProtected(host) || host.monster_duration > time ||
+		SpiderLatched(host) || !cvar("jsp_spiderlatch"))
+	{
+		SpiderJumpTouch();
+		return;
+	}
+	delta = self.origin - SpiderFace(host);
+	yaw = '0 0 0';
+	yaw_y = host.v_angle_y;
+	makevectors(yaw);
+	frontGap = delta * v_forward;
+	if (frontGap <= 0 || fabs(delta * v_right) > 15 || delta_z > 0 || delta_z < -16)
+	{
+		SpiderJumpTouch();
+		return;
+	}
+	// [2026-12-17] Komi - The unused light byte on normally lit spiders identifies the victim for the existing entity protocol.
+	slot = world;
+	index = 0;
+	do
+	{
+		slot = nextent(slot);
+		index += 1;
+	} while (slot != host && slot != world && index < 32);
+	if (slot != host)
+		return;
+	self.abslight = (160.5 + index) / 255;
+	self.owner = host;
+	host.path_last = self;
+	self.monster_duration = time + 3;
+	self.monster_stage = 0;
+	self.movetype = MOVETYPE_NONE;
+	self.flags(-)FL_ONGROUND;
+	self.velocity = self.avelocity = '0 0 0';
+	self.touch = SUB_Null;
+	self.angles_x = -90;
+	self.angles_y = host.v_angle_y;
+	self.angles_z = 0;
+	self.think = SpiderLatchHold;
+	self.frame = $sjump7;
+	thinktime self : 0;
+	SpiderStopWeapon(host);
+}
+
+void SpiderLatchFlight ()
+{
+	if ((self.flags & FL_ONGROUND) || time >= self.monster_duration || self.touch != SpiderLatchTouch ||
+		!cvar("jsp_spiderlatch") || self.enemy.health <= 0)
+	{
+		self.touch = obj_push;
+		self.think = SpiderLatchRecover;
+	}
+	else if (self.frame < $sjump10)
+		self.frame += 1;
+	thinktime self : 0.05;
+}
+
+void SpiderLatchWindup ()
+{
+vector delta;
+float distance, flight, eyeRise;
+	delta = SpiderFace(self.enemy) - self.origin;
+	eyeRise = delta_z - 8;
+	delta_z = 0;
+	distance = vlen(delta);
+	if (!cvar("jsp_spiderlatch") || !spider_prey() || SpiderProtected(self.enemy) ||
+		self.enemy.monster_duration > time || SpiderLatched(self.enemy) || distance < 64 || distance > 185 ||
+		fabs(eyeRise) > 78 || !(self.flags & FL_ONGROUND))
+	{
+		self.think = SpiderRun;
+		thinktime self : 0.05;
+		return;
+	}
+	self.angles_y = vectoyaw(delta);
+	if (time < self.monster_duration)
+	{
+		if (self.frame < $sjump4)
+			self.frame += 1;
+		thinktime self : 0.05;
+		return;
+	}
+	// [2026-12-17] Komi - Aim at hull contact, then commit to the arc so a sidestep or repulsion can defeat it.
+	flight = 0.2 + distance * 0.0005;
+	// [2026-12-17] Komi - Contact is earlier along a diagonal because both collision boxes stay axis-aligned.
+	delta = normalize(delta);
+	if (delta_x * delta_x > delta_y * delta_y)
+		distance -= 28 / fabs(delta_x);
+	else
+		distance -= 28 / fabs(delta_y);
+	self.velocity = delta * (distance / flight);
+	self.velocity_z = eyeRise / flight + cvar("sv_gravity") * (flight + frametime) * 0.5;
+	self.flags(-)FL_ONGROUND;
+	self.touch = SpiderLatchTouch;
+	self.frame = $sjump5;
+	self.monster_duration = time + flight + 0.12;
+	self.think = SpiderLatchFlight;
+	thinktime self : 0.05;
+}
+
+float SpiderTryLatch ()
+{
+vector delta;
+float distance;
+	if (!(self.spiderType & 1) || self.maxs_z > 16 || !(self.flags & FL_ONGROUND) || self.jump_flag > time ||
+		self.owner != world || self.enemy.classname != "player" || !cvar("jsp_spiderlatch"))
+		return FALSE;
+	if (self.enemy.monster_duration > time || SpiderLatched(self.enemy) || SpiderProtected(self.enemy) ||
+		self.enemy.frozen > 0 || self.controller != world || self.abslight || self.drawflags != SCALE_ORIGIN_BOTTOM)
+		return FALSE;
+	delta = self.enemy.origin - self.origin;
+	if (fabs(delta_z) > 30)
+		return FALSE;
+	delta_z = 0;
+	distance = vlen(delta);
+	if (distance < 85 || distance > 165 || !spider_prey())
+		return FALSE;
+	self.attack_state = AS_STRAIGHT;
+	self.jump_flag = time + 7;
+	self.last_attack = time;
+	self.frame = $sjump1;
+	self.think = SpiderLatchWindup;
+	self.monster_duration = time + 0.45;
+	sound(self, CHAN_VOICE, "spider/pain.wav", 1, ATTN_NORM);
+	thinktime self : 0.05;
+	return TRUE;
+}
+
+// [2026-12-17] Komi - Retargeting must not skip the think that restores a released spider's ordinary movement.
+float SpiderBusy (entity bug)
+{
+	return bug.think == SpiderLatchHold || bug.think == SpiderLatchRecover ||
+		bug.think == SpiderLatchWindup || bug.think == SpiderLatchFlight;
+}
+
+// [2026-12-17] Komi - Transformations can replace a spider's think or remove it without calling its death function.
+void SpiderInterrupt (entity actor)
+{
+	if (actor.think == SpiderLatchHold)
+		SpiderReleasePlayer(actor.owner, 160);
+	else if (actor.flags & FL_CLIENT)
+		SpiderReleasePlayer(actor, 200);
+	if (actor.think == SpiderLatchRecover)
+		actor.owner = world;
+}
+
+// [2026-12-17] Komi - A Disc cancels the telegraphed attack as well as deflecting the airborne spider.
+void SpiderRepelled (entity bug)
+{
+	if (bug.think == SpiderLatchFlight || bug.think == SpiderLatchWindup)
+	{
+		bug.think = SpiderLatchRecover;
+		bug.touch = obj_push;
+		thinktime bug : 0.05;
+	}
+}
+
 // [2026-12-17] Komi - Some ambushes start partly inside the wall. Find the actual face from Raven's outward sight point first.
 float spider_grip (void)
 {
@@ -605,6 +941,13 @@ void SpiderGone(void)
 
 void SpiderPain(entity attacker, float total_damage)
 {
+	if (self.think == SpiderLatchHold || self.think == SpiderLatchRecover)
+		return;
+	if (self.think == SpiderLatchFlight || self.think == SpiderLatchWindup)
+	{
+		SpiderRepelled(self);
+		return;
+	}
 	if(random(self.health)>total_damage&&!(self.flags&FL_FLY))
 		return;
 
@@ -840,6 +1183,8 @@ void SpiderRun(void) [++ $swalk1..$swalk16]
 		spider_crawl();
 		return;
 	}
+	if (SpiderTryLatch())
+		return;
 	if((self.spiderActiveCount += 1) > self.spiderGoPause && random()>skill/5)
 	{ // Pause for a bit
 		SpiderPauseInit();

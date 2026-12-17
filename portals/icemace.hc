@@ -102,6 +102,7 @@ entity oself;
 	if(loser.flags&FL_GODMODE)
 		return;
 
+	SpiderInterrupt(loser);
 	loser.frozen=50;
     loser.oldskin=loser.skin;
 	if(loser.classname!="player")

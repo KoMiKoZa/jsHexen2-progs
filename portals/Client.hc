@@ -1022,6 +1022,8 @@ entity spot;
 	self.attack_finished += TimeDiff;
 	self.catapult_time+= TimeDiff;
 	self.safe_time+= TimeDiff;
+	self.path_last = world;
+	self.monster_stage = self.monster_duration = 0;
 	self.upside_down=0;	// [2026-12-17] jsH2+ Leave tornado contacts on the previous map.
 	self.absorb_time+= TimeDiff;
 	self.last_impact+= TimeDiff;
@@ -1511,8 +1513,11 @@ void() WaterMove =
 		return;
 	}
 
+	if (self.waterlevel == 3 && self.watertype != CONTENT_LAVA)
+		SpiderReleasePlayer(self, 180);
 	if (self.watertype == CONTENT_LAVA)
 	{	// do damage
+		SpiderLatchBurn(self, world, 5*self.waterlevel);
 		if (self.dmgtime < time)
 		{
 			self.dmgtime = time + 0.5;
@@ -1731,6 +1736,19 @@ void() PlayerPreThink =
 	vector	spot1, spot2;	
 
 	self.friction = 1;
+
+	// [2026-12-17] Komi - Swallow held fire until the player releases it, including the first input after loading.
+	if (SpiderLatched(self))
+	{
+		self.monster_stage = self.button0;
+		self.button0 = FALSE;
+	}
+	else if (self.monster_stage)
+	{
+		if (!self.button0)
+			self.monster_stage = 0;
+		self.button0 = FALSE;
+	}
 
 	if ((self.health<=0) && (self.movetype!=MOVETYPE_NOCLIP))
 	{
@@ -2341,7 +2359,10 @@ void() PlayerPostThink =
 	if (self.deadflag)
 		return;
 			
-// do weapon stuff
+	// [2026-12-17] Komi - Use fresh impact speed before class mass and absorption alter the landing sound.
+	if (self.jump_flag < -450 && (self.flags & FL_ONGROUND) && self.waterlevel < 2 &&
+		self.last_onground + frametime * 1.5 < time)
+		SpiderReleasePlayer(self, 240);
 
 	W_WeaponFrame ();
 
@@ -2444,6 +2465,7 @@ called when a player disconnects from a server
 void() ClientDisconnect =
 {
 entity lastleader,newking;
+	SpiderReleasePlayer(self, 180);
 	if (gameover)
 		return;
 	// if the level end trigger has been activated, just return

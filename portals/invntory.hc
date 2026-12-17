@@ -26,6 +26,7 @@ void Use_RingFlight()
 		self.ring_flight = 100;
 		self.ring_flight_time = time + 1;
 		player_fly();
+		SpiderReleasePlayer(self, 220);
 		self.rings_low (-) RING_FLIGHT;
 	}
 }
@@ -429,6 +430,7 @@ void UseBlast (void)
 						if  (v_length < BLAST_RADIUS)
 						{
 							// The further away, the less the push
+							SpiderRepelled(victim);
 							percent = BLAST_RADIUS / v_length;
 								
 							if (percent > 3)
@@ -492,11 +494,15 @@ void UseBlast (void)
 		victim = victim.chain;
    }
 
+	// [2026-12-17] Komi - Throw the spider after the radial push so the close-range falloff cannot weaken the escape.
+	if (self.flags & FL_CLIENT)
+		SpiderReleasePlayer(self, 400);
 	self.cnt_blast -= 1;
 }
 
 void UseInvincibility (void)
 {
+	SpiderReleasePlayer(self, 220);
 	self.artifact_active = self.artifact_active | ART_INVINCIBILITY;
 	if(deathmatch)
 		self.invincible_time = time + TOME_TIME;

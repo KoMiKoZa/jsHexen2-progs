@@ -74,5 +74,13 @@ void(vector p1, vector p2, entity from, float damage,string type) LightningDamag
 void(entity thingy)unsheep;
 void()PlayerTouch;
 void SmallExplosion (void);
+float SpiderLatched (entity host);
+void SpiderReleasePlayer (entity host, float force);
+void SpiderLatchBurn (entity host, entity flame, float amount);
+void SpiderRepelled (entity bug);
+void SpiderStopWeapon (entity host);
+void SpiderLatchHold ();
+void SpiderInterrupt (entity actor);
+float SpiderBusy (entity bug);
 
 

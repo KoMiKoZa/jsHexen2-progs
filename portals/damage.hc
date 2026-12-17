@@ -456,6 +456,8 @@ entity oself;
 	oself = self;
 	self = targ;
 
+	SpiderInterrupt(self);
+
 	if(!self.flags2&FL_ALIVE)
 		if (self.movetype == MOVETYPE_PUSH || self.movetype == MOVETYPE_NONE)
 		{	// doors, triggers, etc
@@ -1156,7 +1158,7 @@ entity holdent,lastleader,newking;
 	else if(self.classname=="player")
 		self.enemy = attacker;
 
-	if ( (self.flags & FL_MONSTER) && attacker != world && !(attacker.flags & FL_NOTARGET)&&attacker!=self.controller&&(attacker.controller!=self.controller||attacker.controller==world))
+	if (!SpiderBusy(self) && (self.flags & FL_MONSTER) && attacker != world && !(attacker.flags & FL_NOTARGET)&&attacker!=self.controller&&(attacker.controller!=self.controller||attacker.controller==world))
 	{	// Monster's shouldn't attack each other (kin don't shoot kin)
 		if (self != attacker && attacker != self.enemy&&(self.enemy.classname!="player"||attacker.classname=="player"||(attacker.controller.classname=="player"&&attacker.flags2&FL_ALIVE)))// && attacker.flags & FL_CLIENT)
 		{

@@ -64,6 +64,7 @@ void ring_touch (void)
 			holdself = self;
 			self = other;
 			player_fly();
+			SpiderReleasePlayer(other, 220);
 			self = holdself;
 			other.rings_active (+) RING_FLIGHT;
 		}

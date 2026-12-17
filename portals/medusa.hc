@@ -344,6 +344,7 @@ void MedusaGaze (vector org, vector destiny, entity loser) [++ $medusa1 .. $medu
 			self.attack_finished=0;
 		else
 			self.attack_finished=time+7;
+		SpiderInterrupt(loser);
 		loser.skin = GLOBAL_SKIN_STONE;
 		loser.think=loser.th_pain=loser.th_run=SUB_Null;
 		loser.attack_finished=loser.teleport_time=loser.pausetime = time+10000000000;

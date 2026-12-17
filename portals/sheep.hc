@@ -631,6 +631,7 @@ void Polymorph (entity loser)
 //MODEL
 	sound(loser,CHAN_VOICE,"misc/sheepfly.wav",1,ATTN_NORM);
 //FIXME: Need to make it so this reverses after 30 sec.
+	SpiderInterrupt(loser);
 	loser.sheep_time=time+30;
 	GenerateTeleportEffect(loser.origin,1);
 

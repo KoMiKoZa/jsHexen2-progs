@@ -14,6 +14,9 @@ float START_LOW		= 1;
 
 void fire_hurt_field_touch ()
 {
+	// [2026-12-17] Komi - A teammate can be using the same burn field's damage cooldown.
+	if (!self.inactive && other.classname == "player" && self.dmg > 0)
+		SpiderLatchBurn(other, self, self.dmg);
 	if(self.attack_finished>time)
 		return;
 	if(self.inactive)
