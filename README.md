@@ -31,7 +31,7 @@ switch off, its changelog row says so.
 | `jsp_hammerreturn` | The Crusader's tomed hammer can hit enemies on its way back. It won't hit the same enemy twice in a row. |
 | `jsp_levelup` | On protocol 2026, one centered message shows your class, new level, health and mana gains, and any new ability. The console keeps a copy. |
 | `jsp_loosedrops` | Monsters and containers scatter drops of up to eight items. Larger drops and players' backpacks stay intact. |
-| `jsp_monstermovement` | [Advanced Monster Movement](#advanced-monster-movement) helps ground monsters turn, get around obstacles and find stairs down. Eidolon can take detours along his arena paths. |
+| `jsp_monstermovement` | [Advanced Monster Movement](#advanced-monster-movement) helps ground monsters turn, get around obstacles and find stairs down. Imps and fallen angels steer in flight. Eidolon can take detours along his arena paths. |
 | `jsp_swimstrokes` | Swimming through deep water or slime plays stroke sounds even without pressing Jump. Each stroke has time to finish. |
 | `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
 | `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
@@ -50,12 +50,18 @@ ledge while you stood below. **Advanced Monster Movement** changes how they chas
 - **Stairs.** When the direct way down is blocked, monsters can look for nearby stairs,
   go around obstacles to reach them and follow the route even if they briefly lose sight
   of you. They can still get stuck on longer routes through a level.
+- **Flight.** Imps approach more steadily and settle into a hover. Fallen angels steer
+  toward the spot they chose for an attack. Both can adjust their height or go around
+  nearby obstacles. They can still get boxed in.
+- **Imp dives.** The wings keep moving longer during a high dive. An imp that breaks
+  off a charge pulls out instead of reversing its windup. After a hit it climbs and
+  backs away as space allows. Dodges keep their original animation.
 - **Eidolon.** If you duck behind a pillar, he can take a longer path through his arena.
   At a junction he can check whether he would have a clear view and a shot at the spot
   where he last saw you. When choosing a detour, he prefers a new route to doubling back.
   In co-op he can turn his attention to another player he spots.
 
-Attacks, charges, dodges, patrols, flying and swimming keep their own rules. Even with
+Patrols, scripted pickups and swimming keep their own movement rules. Even with
 this option off, archers can move clear of blocked shots, werecats check for headroom
 and Eidolon checks for pillars along his path. Iron golem size has its own switch, `jsp_golembox`.
 
@@ -72,7 +78,8 @@ are empty, and the engine supplies their label and tooltip; `jsp_baglist`, `jsp_
 
 Advanced Monster Movement needs engine support too. The program checks
 `cvar("pr_monstermovement")` before using the extra pursuit argument or choosing a detour
-for Eidolon. Older jsHexen2 builds may list the switch but still use classic movement.
+for Eidolon. Flight and dive changes require `cvar("pr_flymovement")` as well. Older
+builds may list the switch but still use classic movement for unsupported features.
 
 Other engines do not register these variables, so `cvar()` returns 0 there and the mechanic
 behaves as in Raven's code, the same as switching it off in jsHexen2.
@@ -183,6 +190,8 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `b0156c9` | 2026-12-17 | Flight and imp dives | **[JSH2 REDESIGN]** With [Advanced Monster Movement](#advanced-monster-movement) on and a matching engine, imps switch less often between flying and hovering. They pull out of canceled charges and rise away after a hit when there is room. Imps and fallen angels can steer around obstacles in flight. |
+| `4745483` | 2026-12-17 | Redrawing a ready weapon on load | Loading a save could make monsters react as if you had attacked. With a matching engine, a ready weapon stays ready and keeps the saved attack time. Normal switches and recovery from interrupted attacks still play the draw. |
 | `ed2f1f2` | 2026-12-17 | Tornadoes dropping their passengers | Portal of Praevus mistook the tornado's own lift for an escape. The tomed Meteor Staff can again carry a monster or player for 3–10 seconds before throwing them, as in the original Hexen II. A blocked path or teleport can end the ride early. The funnel releases dying monsters and can pick up their movable corpses once the death animation ends. |
 | `7d0e269` | 2026-12-17 | Repeated tornado hits | Repeated contact with a funnel could send an enemy flying across the room. A glancing hit now gives one shove. Another requires a break in contact of at least 0.3 seconds. A thrown enemy gets three seconds to clear the funnel without being pulled back or hit by it again. Individual meteors can still hit. Older saves made mid-throw keep only the original protection against recapture. |
 | `7ff8290` | 2026-12-17 | Impact damage after landing | A monster standing still could hurt another creature or itself with speed left over from a jump or throw. Stacked spiders and a golem touching the player could die this way. Leftover speed no longer counts as an impact. Hard landings can still hurt. |
