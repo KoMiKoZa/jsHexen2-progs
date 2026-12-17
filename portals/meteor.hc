@@ -660,8 +660,8 @@ void meteor_power_fire (void)
 {
 	self.wfs = advanceweaponframe($fire1,$fire9);
 	self.th_weapon=meteor_power_fire;
-	// [2026-11-14] jsH2+ held fire with mana for another shot (W_CheckNoAmmo's tomed test) keeps cycling, one tornado per 0.45s cycle; going back through W_Attack would flash the idle frame between tornadoes.
-	if(self.wfs==WF_CYCLE_WRAPPED && !(self.button0 && self.greenmana>=12 && (self.artifact_active&ART_TOMEOFPOWER)))
+	// [2026-12-17] Komi - Keep the tornado cycle running between shots without flashing the idle pose.
+	if(self.wfs==WF_CYCLE_WRAPPED && !(self.button0 && self.greenmana>=20 && (self.artifact_active&ART_TOMEOFPOWER)))
 	{
 		self.last_attack=time;
 		meteor_ready_loop();
