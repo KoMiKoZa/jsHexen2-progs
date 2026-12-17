@@ -19,10 +19,10 @@ changes are optional redesigns, described below.
 ## Redesigns and jsHexen2
 
 In jsHexen2, a few mechanics have optional redesigns, marked **[JSH2 REDESIGN]** in the
-changelog. All thirteen switches start on unless your configuration sets them otherwise. With a switch
-off, or on another engine, that mechanic plays as in Raven's game apart from the bug fixes in
-the same code, which stay on either way. Where a fix changes the original behavior with a
-switch off, its changelog row says so.
+changelog. Spider Climbing starts off. The other thirteen switches start on. Your saved settings
+take precedence. With a switch off, or on another engine, that mechanic plays as in Raven's
+game apart from the bug fixes in the same code, which stay on either way. Where a fix changes
+the original behavior with a switch off, its changelog row says so.
 
 | Switch | What it covers |
 |---|---|
@@ -35,6 +35,7 @@ switch off, its changelog row says so.
 | `jsp_monsterdetection` | [Advanced Detection](#detection-and-breakable-cover) helps monsters notice exposed players sooner. |
 | `jsp_monstercover` | [Monsters Destroy Cover](#detection-and-breakable-cover) lets archers shoot at breakable cover on the third and fourth difficulties with Advanced Monster Movement on. |
 | `jsp_monsterdamage` | [Monster Breakable Damage](#detection-and-breakable-cover) increases monster damage to breakable scenery and lets charging golems smash through obstacles. |
+| `jsp_spiderclimbing` | **Spider Climbing** starts off. Spiders waiting on a flat wall or ceiling can crawl toward you along that surface before they jump. Ground spiders and trigger-activated ambushes keep their usual behavior. |
 | `jsp_swimstrokes` | Swimming through deep water or slime plays stroke sounds even without pressing Jump. Each stroke has time to finish. |
 | `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
 | `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
@@ -207,10 +208,11 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 13 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 14 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `6f24e63` | 2026-12-17 | Spider ambushes | **[JSH2 REDESIGN]** With Spider Climbing on, spiders can approach along a flat wall or ceiling before pouncing. They drop if they lose sight of you. They stay on the surface where they started and cannot turn corners. |
 | `be91859` | 2026-12-17 | Spotting exposed players | **[JSH2 REDESIGN]** Monsters could overlook a player standing in the open for several seconds. Advanced Detection shortens that wait while preserving the Assassin's ability to hide. |
 | `ca6234c` | 2026-12-17 | Breaking through obstacles | **[JSH2 REDESIGN]** With Monster Breakable Damage on, monster hits do more damage to ordinary breakable brushes on the two hardest standard difficulties. Sliding stone and crystal golems can smash through breakable pillars, pots and barrels on any difficulty. |
 | `85a8bca` | 2026-12-17 | Shooting at cover | **[JSH2 REDESIGN]** Hiding behind a breakable obstacle can draw fire from archers. Monsters Destroy Cover requires Advanced Monster Movement and the third or fourth difficulty. Archers give up on tough cover and skip scripted obstacles. |
