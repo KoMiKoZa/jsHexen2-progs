@@ -188,7 +188,7 @@ float tornado_priority (entity storm, entity prey)
 	return 1;
 }
 
-// [2026-12-17] Komi - Sweep the victim's own hull before every lift or carry, including the final move before release.
+// [2026-12-17] Komi - Check passenger clearance before every lift or carry, including the final move before release.
 float tornado_place (entity victim, vector carrypos)
 {
 vector top;
@@ -258,16 +258,29 @@ void tornado_attach (entity funnel)
 	funnel.chainmoved=tornado_carry;
 }
 
-void tornado_check_passenger (void)
+void tornado_check_passenger (entity storm)
 {
-	if (tornado_holding(self))
-		if (self.movechain.movechain)
-			tornado_attach(self.movechain);
+	if (tornado_holding(storm))
+		if (storm.movechain.movechain)
+			tornado_attach(storm.movechain);
+}
+
+// [2026-12-17] Komi - A restored tornado may move before its first think, so convert the old passenger link before physics.
+void tornado_restore_passengers (void)
+{
+entity storm;
+	storm=find(world,classname,"tornato");
+	while (storm)
+	{
+		if (storm.movechain != world && storm.movechain.movechain != world)
+			tornado_check_passenger(storm);
+		storm=find(storm,classname,"tornato");
+	}
 }
 
 void() tornato_die = [++24 .. 47]
 {
-	tornado_check_passenger();
+	tornado_check_passenger(self);
 	if(cycle_wrapped)
 	{
 		if(self.enemy)
@@ -294,7 +307,7 @@ void() tornato_spin = [++0 .. 23]
 float distance,content;
 float pick_up, spread, smart, priority, bestpriority;
 
-	tornado_check_passenger();
+	tornado_check_passenger(self);
 	smart=cvar("jsp_tornado");
 	if (smart && self.goalentity != world)
 	{
@@ -708,7 +721,7 @@ void funnal_touch (void)
 
 void() tornato_grow = [++48 .. 72]
 {
-	tornado_check_passenger();
+	tornado_check_passenger(self);
 	if(cycle_wrapped)
 	{
 		self.movechain.scale=1;
