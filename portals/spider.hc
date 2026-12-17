@@ -229,7 +229,7 @@ float r;
 // [2026-12-17] Komi - [JSH2 REDESIGN] Let spiders climb to a ledge or close in along an ambush perch.
 string jsp_spiderclimbing (void)
 {
-	return "Spider Climbing|Spiders can take a shortcut up a wall to reach your ledge. Ambush spiders can also crawl along a flat wall or ceiling before they pounce.|off";
+	return "Spider Climbing|Spiders can climb a wall to reach you or step off a ledge when the landing is clear. Ambush spiders can also crawl along a flat wall or ceiling before they pounce.|off";
 }
 
 // [2026-12-17] Komi - The model's feet rest on the surface, but the crouch hull needs a clear 32 by 32 by 28 space to launch.
@@ -916,6 +916,62 @@ float rise, wallTime, run;
 	return TRUE;
 }
 
+// [2026-12-17] Komi - A spider can fit under an overhang that blocks its jump. Check the floor below before stepping off the lip.
+float SpiderDropFloor (vector start)
+{
+vector landing;
+	tracearea(start, start - '0 0 257', '-16 -16 0', '16 16 28', FALSE, self);
+	if (trace_startsolid || trace_fraction == 1 || trace_ent != world || trace_plane_normal_z < 0.7)
+		return FALSE;
+	landing = trace_endpos;
+	if (self.origin_z - landing_z <= 18 || fabs(landing_z - self.enemy.origin_z) > 18)
+		return FALSE;
+	if (trace_inwater || pointcontents(landing + '0 0 1') != CONTENT_EMPTY)
+		return FALSE;
+	traceline(landing + '0 0 1', landing - '0 0 18', TRUE, self);
+	return !trace_startsolid && trace_fraction < 1 && trace_ent == world && trace_plane_normal_z >= 0.7;
+}
+
+float SpiderStepDown (vector delta)
+{
+vector facing, next, probe;
+float moved, distance;
+	if (self.flags & FL_PARTIALGROUND || self.groundentity != world || self.waterlevel > 0)
+		return FALSE;
+	distance = vlen(delta);
+	if (distance < 70 || distance > 384)
+		return FALSE;
+	if (!spider_prey())
+		return FALSE;
+	// [2026-12-17] Komi - Use walkmove's whole-degree heading for both checks so they agree at the edge of the floor.
+	facing = '0 0 0';
+	facing_y = vectoyaw(delta);
+	makevectors(facing);
+	next = self.origin + v_forward * self.speed;
+	probe = self.origin + v_forward * 40;
+	if (!SpiderClear(self.origin, probe))
+		return FALSE;
+	if (!SpiderDropFloor(probe))
+		return FALSE;
+	// [2026-12-17] Komi - Check the actual first unsupported step as well, since the landing beyond a gap may be safe.
+	tracearea(next, next - '0 0 18', '-16 -16 0', '16 16 28', FALSE, self);
+	if (trace_startsolid || trace_allsolid)
+		return FALSE;
+	if (trace_fraction == 1)
+		if (!SpiderDropFloor(next))
+			return FALSE;
+
+	self.ideal_yaw = facing_y;
+	ChangeYaw();
+	// [2026-12-17] Komi - Relax edge avoidance for one checked step and let gravity and normal trigger touches handle the descent.
+	self.flags(+)FL_PARTIALGROUND;
+	moved = walkmove(facing_y, self.speed, FALSE);
+	self.flags(-)FL_PARTIALGROUND;
+	if (moved && self.think == SpiderRun)
+		thinktime self : SPIDER_FRAME_TIME;
+	return moved;
+}
+
 float SpiderTryClimb ()
 {
 vector delta, normal, face, side;
@@ -936,7 +992,15 @@ float route;
 		thinktime self : SPIDER_FRAME_TIME;
 		return TRUE;
 	}
-	if (self.goalentity != self.enemy || self.enemy.origin_z - self.origin_z < 32)
+	if (self.goalentity != self.enemy)
+		return FALSE;
+	if (self.origin_z - self.enemy.origin_z > 18)
+	{
+		delta = self.enemy.origin - self.origin;
+		delta_z = 0;
+		return SpiderStepDown(delta);
+	}
+	if (self.enemy.origin_z - self.origin_z < 32)
 		return FALSE;
 	self.monster_stage = 0;
 	self.monster_duration = time + 0.2;
