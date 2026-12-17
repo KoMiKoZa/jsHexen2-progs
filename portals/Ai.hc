@@ -741,6 +741,12 @@ float() CheckAnyAttack =
 	if (!enemy_vis)
 		return FALSE;
 
+	// [2026-12-18] Komi - A spider can see over the lip before it can bite, so finish the approach within the normal melee reach.
+	if (self.model == "models/spider.mdl" && self.think == self.th_run && self.enemy.classname == "player" &&
+		enemy_range == RANGE_MELEE && (self.flags & FL_ONGROUND) && self.movetype == MOVETYPE_STEP &&
+		vlen(self.enemy.origin - (self.origin + self.proj_ofs)) > 60 && cvar("pr_monstermovement"))
+		return FALSE;
+
 	if(self.classname=="monster_eidolon")
 		if(self.goalentity==self.controller)
 			return FALSE;
@@ -847,8 +853,20 @@ string jsp_monstermovement (void)
 	return "Advanced Monster Movement|Ground monsters turn smoothly and look for stairs. Imps and fallen angels steer around obstacles in flight. Eidolon can detour around pillars. Off restores classic pursuit.";
 }
 
+// [2026-12-18] Komi - Only the pursuer's own trail can stand in for a lost player, never a patrol point or another monster's trail.
+float PursuitWaypoint ()
+{
+	return self.goalentity.classname == "waypoint" && self.goalentity.controller == self &&
+		self.goalentity.enemy == self.enemy && self.enemy.classname == "player" && self.enemy.health > 0 &&
+		(self.enemy.flags2 & FL_ALIVE) && cvar("pr_monstermovement") && cvar("pr_pursuitroutes");
+}
+
 float ai_pursue(float dist)
 {
+	if (dist > 0 && !enemy_vis && (self.think == self.th_run || self.think == mezzo_run_loop) &&
+		self.movetype == MOVETYPE_STEP && (self.flags & FL_ONGROUND) &&
+		!(self.flags & (FL_FLY | FL_SWIM | FL_PARTIALGROUND)) && PursuitWaypoint())
+		return pursue_enemy(dist, self.goalentity);
 	if (self.enemy != world && self.goalentity == self.enemy && dist > 0)
 	// [2026-12-16] Komi - A fresh chase can start in state zero, and the werecats switch to a second run cycle after their opening strides.
 	if ((self.think == self.th_run || self.think == mezzo_run_loop) && self.movetype == MOVETYPE_STEP)

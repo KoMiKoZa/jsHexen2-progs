@@ -1041,9 +1041,18 @@ void SpiderSurfaceSettle () [++ $swalk1..$swalk16]
 	thinktime self : SPIDER_FRAME_TIME;
 }
 
+// [2026-12-18] Komi - Keep following the surface out of sight without asking the engine for a pounce at the player's current position.
+float SpiderAdvanceMode (float seen)
+{
+	if (!seen && cvar("pr_pursuitroutes"))
+		return 4;
+	return 2;
+}
+
 void SpiderSurfaceRun () [++ $swalk1..$swalk16]
 {
 vector along, next, normal, delta;
+float seen;
 	// [2026-12-17] Komi - Push triggers overwrite movedir, so reconstruct the attached face from the hit box before testing displacement.
 	normal = normalize(self.mins + self.maxs);
 	if (self.teleport_time > time || (vlen(self.velocity) <= 1 && vlen(spider_launch_origin(self.origin, normal) - self.pos2) > 2))
@@ -1073,7 +1082,8 @@ vector along, next, normal, delta;
 		spider_release(FALSE);
 		return;
 	}
-	if (spider_prey())
+	seen = spider_prey();
+	if (seen)
 	{
 		delta = self.enemy.origin - self.pos2;
 		if (self.movedir_z < 0 && delta_z <= -48 && delta_z >= -208 && vhlen(delta) <= 72)
@@ -1087,7 +1097,7 @@ vector along, next, normal, delta;
 			return;
 		}
 	}
-	along = spider_path(2, self.speed, self.pos2, self.movedir, self.pos1);
+	along = spider_path(SpiderAdvanceMode(seen), self.speed, self.pos2, self.movedir, self.pos1);
 	if (along == '0 0 0')
 	{
 		spider_release(FALSE);
@@ -1174,7 +1184,7 @@ float moved;
 	self.think = SpiderRun;
 	thinktime self : SPIDER_FRAME_TIME;
 	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderpath") || time > self.monster_duration ||
-		self.teleport_time > time || self.enemy != self.goalentity || self.enemy.classname != "player" ||
+		self.teleport_time > time || (self.enemy != self.goalentity && !PursuitWaypoint()) || self.enemy.classname != "player" ||
 		self.enemy.health <= 0 || hidden_player(self.enemy))
 		return;
 	MonsterCheckContents();
@@ -1206,7 +1216,7 @@ float moved;
 	self.pos2_z = self.origin_z;
 	if (vlen(self.velocity) > 1 || !SpiderClear(self.origin, self.pos2))
 		return;
-	if (spider_path(2, self.speed, self.pos2, self.movedir, self.pos1) == '0 0 0')
+	if (spider_path(SpiderAdvanceMode(spider_prey()), self.speed, self.pos2, self.movedir, self.pos1) == '0 0 0')
 		return;
 	self.flags(-)FL_ONGROUND;
 	self.flags(-)FL_PARTIALGROUND;
@@ -1215,30 +1225,42 @@ float moved;
 	SpiderSurfaceGrip(self.pos2, self.movedir, self.pos1);
 }
 
-float SpiderSurfacePlan (float retry)
+float SpiderSurfacePlan (float retry, vector destination, float remembered)
 {
 vector along, next, normal, side, delta;
 float cost, jump;
+vector walking;
 	if (self.groundentity != world && (self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0'))
 		return FALSE;
 	if (self.waterlevel > 0 || (self.flags & FL_PARTIALGROUND))
 		return FALSE;
 	jump = self.jump_flag <= time;
+	if (remembered)
+		jump = 3;
 	// [2026-12-18] Komi - A failed approach costs extra on the next search only, so a clear alternative can win.
 	if (retry)
-		along = spider_path(jump, self.speed, self.origin, '0 0 -1', self.pos2);
+		along = spider_path(jump, self.speed, destination, '0 0 -1', self.pos2);
 	else
-		along = spider_path(jump, self.speed, self.origin, '0 0 1', '0 0 0');
+		along = spider_path(jump, self.speed, destination, '0 0 1', '0 0 0');
 	if (along == '0 0 0')
 		return FALSE;
 	next = trace_endpos;
 	normal = trace_plane_normal;
 	cost = trace_plane_dist;
-	delta = self.enemy.origin - self.origin;
+	delta = destination - self.origin;
 	delta_z = 0;
 	if (vlen(delta) * SPIDER_FRAME_TIME < cost * self.speed)
-		if (SpiderWalkLeg(self.origin, self.enemy.origin))
+	{
+		if (SpiderWalkLeg(self.origin, destination))
 			return -1;
+		if (cvar("pr_monstermovement"))
+		if (cvar("pr_pursuitroutes"))
+		{
+			walking = spider_path(5, self.speed, destination, '1 0 0' * cost, '0 0 0');
+			if (walking_x > 0)
+				return -1;
+		}
+	}
 	if (normal == '0 0 0')
 	{
 		self.jump_flag = time + 7;
@@ -1255,17 +1277,20 @@ float cost, jump;
 	side_x = 0 - normal_y;
 	side_y = normal_x;
 	side_z = 0;
-	if (SpiderFasterWalk(next, side * 64, cost))
-		return -1;
-	if (SpiderFasterWalk(next, side * -64, cost))
-		return -1;
+	if (!remembered)
+	{
+		if (SpiderFasterWalk(next, side * 64, cost))
+			return -1;
+		if (SpiderFasterWalk(next, side * -64, cost))
+			return -1;
+	}
 	// [2026-12-18] Komi - Grounded walkers retain landing velocity. Start a fresh approach at rest so new pushes still interrupt it.
 	self.velocity = '0 0 0';
 	self.spiderActiveCount = 0;
 	self.pos1 = along;
 	self.pos2 = next;
 	self.movedir = normal;
-	self.monster_last_seen = self.enemy.origin;
+	self.monster_last_seen = destination;
 	self.monster_duration = time + 0.5 + vlen(next - self.origin) * 0.05 / self.speed;
 	self.think = SpiderSurfaceApproach;
 	thinktime self : SPIDER_FRAME_TIME;
@@ -1293,7 +1318,18 @@ float route, retry;
 		return TRUE;
 	}
 	if (self.goalentity != self.enemy)
-		return FALSE;
+	{
+		if (!PursuitWaypoint() || hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED))
+			return FALSE;
+		// [2026-12-18] Komi - The waypoint stores the player's center when last seen, while the route planner needs the height of the floor.
+		face = self.goalentity.origin - '0 0 28';
+		if (face_z - self.origin_z < 32 || vhlen(face - self.origin) > 384)
+			return FALSE;
+		retry = self.monster_stage == -3 && time < self.monster_duration + 0.5;
+		self.monster_stage = 0;
+		self.monster_duration = time + 0.2;
+		return SpiderSurfacePlan(retry, face, TRUE) > 0;
+	}
 	if (self.origin_z - self.enemy.origin_z > 18)
 	{
 		delta = self.enemy.origin - self.origin;
@@ -1311,7 +1347,7 @@ float route, retry;
 		return FALSE;
 	if (cvar("pr_spiderpath"))
 	{
-		route = SpiderSurfacePlan(retry);
+		route = SpiderSurfacePlan(retry, self.enemy.origin, FALSE);
 		if (route)
 			return route > 0;
 	}
@@ -1849,7 +1885,9 @@ void SpiderPauseInit(void)
 void SpiderPause(void) [++ $swait1..$swait26]
 {
 	// [2026-12-18] Komi - Give a visible elevated target one early route check during a pause, leaving ordinary pauses intact.
-	if (self.th_save == SpiderRun && self.spiderPauseCount == 2 && self.enemy.origin_z - self.origin_z >= 32)
+	if (self.th_save == SpiderRun && self.spiderPauseCount == 2 &&
+		((self.enemy == self.goalentity && self.enemy.origin_z - self.origin_z >= 32) ||
+		 (PursuitWaypoint() && self.goalentity.origin_z - self.origin_z >= 60)))
 		if (SpiderTryClimb())
 			return;
 	if((self.spiderPauseCount += 1) > self.spiderPauseLength)
@@ -1862,6 +1900,17 @@ void SpiderPause(void) [++ $swait1..$swait26]
 	}
 }
 
+// [2026-12-18] Komi - Finish a validated ground detour without random strafing or a premature lunge across the ramp edge.
+float SpiderWalkingRoute ()
+{
+	if (!cvar("pr_pursuitroutes"))
+		return FALSE;
+	if (self.enemy.classname != "player" || !(self.flags & FL_ONGROUND) ||
+		(self.goalentity != self.enemy && !PursuitWaypoint()))
+		return FALSE;
+	return spider_path(6, self.speed, self.origin, '0 0 0', '0 0 0') != '0 0 0';
+}
+
 void SpiderRun(void) [++ $swalk1..$swalk16]
 {
 	if (self.spiderGoPause < 0)
@@ -1869,24 +1918,32 @@ void SpiderRun(void) [++ $swalk1..$swalk16]
 		spider_crawl();
 		return;
 	}
-	if (SpiderTryLatch())
-		return;
-	if (SpiderTryClimb())
-		return;
-	if((self.spiderActiveCount += 1) > self.spiderGoPause && random()>skill/5)
-	{ // Pause for a bit
-		SpiderPauseInit();
-		return;
-	}
-
-	if(self.attack_state==AS_STRAIGHT)
+	if (SpiderWalkingRoute())
 	{
-		if(random()<0.1)
-			self.attack_state=AS_SLIDING;
+		if (self.attack_state == AS_SLIDING)
+			self.attack_state = AS_STRAIGHT;
 	}
-	else if(self.attack_state==AS_SLIDING)
-		if(random()<0.3)
-			self.attack_state=AS_STRAIGHT;
+	else
+	{
+		if (SpiderTryLatch())
+			return;
+		if (SpiderTryClimb())
+			return;
+		if((self.spiderActiveCount += 1) > self.spiderGoPause && random()>skill/5)
+		{ // Pause for a bit
+			SpiderPauseInit();
+			return;
+		}
+
+		if(self.attack_state==AS_STRAIGHT)
+		{
+			if(random()<0.1)
+				self.attack_state=AS_SLIDING;
+		}
+		else if(self.attack_state==AS_SLIDING)
+			if(random()<0.3)
+				self.attack_state=AS_STRAIGHT;
+	}
 
 	if(self.spiderType&1)
 	{ // Small spiders
