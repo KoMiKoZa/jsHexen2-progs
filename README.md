@@ -150,10 +150,12 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 82 game fixes, 9 Raven HCC fixes, 9 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 84 game fixes, 9 Raven HCC fixes, 9 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `ae73a26` | 2026-12-17 | Eidolon stays small on Nightmare | Repeated hits could keep delaying Eidolon's transformation. In staged saves on Hexen II's eidolon map, he now starts the transformation at 2,000 damage on Nightmare. The timing on the three lower difficulties stayed the same. Found through Storm Over Thyrion. |
+| `bc57e72`, `d0f564e` | 2026-12-17 | Medusa's head spins in place | A thrown head wedged between steep surfaces could spin forever. In staged saves on romeric1, both stuck heads settled after about six seconds and faded away. Moving heads reached the floor at normal gravity and at `sv_gravity 100`. (bobberb, [#7](https://github.com/KoMiKoZa/jsHexen2-progs/pull/7)) |
 | `a5dff93` | 2026-12-16 | Archer stuck behind cover | At close range an archer could see you over a tombstone but keep trying to draw from a spot where the shot was blocked. In staged Blackmarsh saves the running archer moved clear and drew with Advanced Monster Movement both off and on. A stationary archer stayed put. Reproduced with Raven's Portal of Praevus game code. |
 | `12f6a5e`, `b748cc3` | 2026-12-16 | Advanced Monster Movement | **[JSH2 REDESIGN]** Off by default. In staged Blackmarsh saves an archer turned toward a moving player while running and followed a barrier without repeatedly turning left and right. **Test setup.** We delayed ranged attacks in both modes to keep the archer running. With advanced movement on, it took longer to get close. With the delay cleared, it could draw from farther away. A werejaguar on meso1 and a weretiger on tibet9 steered during their runs and kept their usual charges. On eidolon, when the player stepped behind a pillar, Eidolon took a linked detour and regained sight. He kept guarding with the switch off. |
 | `21c03d7`, `d43168a` | 2026-12-15 | Sideways pushes from lifts and plates | A lift or pressure plate moving straight up or down could push its load east. In staged saves, neither egypt5 barrel drifted sideways as the plates sank, and the head on the egypt1 lift rode straight down and back up. Found through Storm Over Thyrion. |
