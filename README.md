@@ -151,10 +151,13 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 87 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `ed2f1f2` | 2026-12-17 | Tornadoes dropping their passengers | Portal of Praevus mistook the tornado's own lift for an escape. The tomed Meteor Staff can again carry a monster or player for 3–10 seconds before throwing them, as in the original Hexen II. A blocked path or teleport still frees the passenger. A dying monster can finish its death animation before the funnel picks up its corpse. |
+| `7d0e269` | 2026-12-17 | Repeated tornado hits | A single pass through a funnel could hit the same enemy repeatedly and send it flying across the room. A glancing hit now pushes once, and a thrown enemy has time to clear the funnel before it can pull them back. Individual meteors can still hit. Older saves made mid-throw keep only the original protection against recapture. |
+| `7ff8290` | 2026-12-17 | Impact damage after landing | A monster standing still could hurt another creature or itself with speed left over from a jump or throw. Stacked spiders and a golem touching the player could die this way. Leftover speed no longer counts as an impact. Hard landings can still hurt. |
 | `562ad42` | 2026-12-17 | Advanced Monster Movement on stairs | **[JSH2 REDESIGN]** Monsters could pace along a ledge when you stood below them. With a matching jsHexen2 engine, they can now look for nearby stairs and follow the route down even if an obstacle briefly hides you. |
 | `161aa55` | 2026-12-17 | Smart Tornado Targeting | **[JSH2 REDESIGN]** A Meteor Staff tornado could circle a destructible prop and ignore nearby enemies. It now seeks living targets first, then movable objects. It can still damage fixed scenery as it passes. Turn off `jsp_tornado` to restore classic targeting. |
 | `161aa55`, `d4426fd` | 2026-12-17 | Tornadoes trapping enemies in ceilings | Tornadoes could lift enemies into walls or ceilings and leave them stuck. A tornado now skips a pickup if there isn't room and lets go if its path becomes blocked. This also applies with classic targeting and to passengers carried over from older saves. |
