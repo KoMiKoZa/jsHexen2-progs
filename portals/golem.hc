@@ -882,9 +882,66 @@ void GolemSRushBegin(void) [++ $rush1..$rush12]
 //
 //==========================================================================
 
+// [2026-12-17] Komi - [JSH2 REDESIGN] Sweep the blocked slide horizontally because walkmove reports the downward landing trace.
+float GolemRushBreak (void)
+{
+	vector rushEndPos;
+	entity obstacle;
+	float fraction, side;
+
+	if (!(self.flags & FL_ONGROUND) || !(self.flags & FL_MONSTER) || self.hull != HULL_PLAYER)
+		return FALSE;
+	makevectors('0 1 0' * self.angles_y);
+	rushEndPos = self.origin + v_forward * 20;
+
+	// [2026-12-17] Komi - Moving brushes offset their player hull by the trace mins, so keep the BSP sweep centered.
+	tracearea(self.origin, rushEndPos, '-16 -16 0', '16 16 80', FALSE, self);
+	if (trace_startsolid || trace_allsolid)
+		return FALSE;
+	obstacle = trace_ent;
+	fraction = trace_fraction;
+
+	// [2026-12-17] Komi - Only box contacts count in the two wider side sweeps because their brush offsets differ from walkmove.
+	side = -8;
+	while (side <= 8)
+	{
+		tracearea(self.origin, rushEndPos, '-16 -24 0' + '1 0 0' * side, '16 24 80' + '1 0 0' * side, FALSE, self);
+		side += 16;
+		if (trace_ent != world && trace_ent.solid != SOLID_BSP)
+		{
+			if (trace_startsolid || trace_allsolid)
+				return FALSE;
+			if (trace_fraction < fraction)
+			{
+				obstacle = trace_ent;
+				fraction = trace_fraction;
+			}
+			else if (trace_fraction == fraction && obstacle != trace_ent)
+				return FALSE;
+		}
+	}
+
+	if (!MonsterCover(obstacle))
+		return FALSE;
+	if (obstacle.solid != SOLID_BSP)
+	{
+		// [2026-12-17] Komi - The wider box can touch a pot on the far side of a thin wall before the player hull reaches the wall.
+		traceline(self.origin + '0 0 28', (obstacle.absmin + obstacle.absmax) * 0.5, FALSE, self);
+		if (trace_startsolid || trace_allsolid || trace_ent != obstacle)
+			return FALSE;
+	}
+	T_Damage(obstacle, self, self, obstacle.health);
+	return walkmove(self.angles_y, 20, FALSE);
+}
+
 void GolemSRushSlide(void) [$rush12 GolemSRushSlide]
 {
-	if(walkmove(self.angles_y, 20, FALSE))
+	float moved;
+
+	moved = walkmove(self.angles_y, 20, FALSE);
+	if (!moved && cvar("jsp_monsterdamage"))
+		moved = GolemRushBreak();
+	if (moved)
 	{
 		if(random() < 0.2)
 		{

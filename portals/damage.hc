@@ -814,6 +814,69 @@ float armor_calc(entity targ,float damage)
 	return(armor_damage);
 }
 
+// [2026-12-17] Komi - [JSH2 REDESIGN] Keep monster damage independent of pursuit and sight settings.
+string jsp_monsterdamage (void)
+{
+	return "Monster Breakable Damage|Monsters deal double damage to breakable scenery on the third difficulty and triple on the fourth. On all difficulties, charging stone and crystal golems smash through ordinary pillars, pots and barrels.";
+}
+
+void barrel_die (void);
+float (entity e1, entity e2) EntitiesTouching;
+
+// [2026-12-17] Komi - [JSH2 REDESIGN] Only ordinary cover can be cleared without firing map events or breaking a puzzle.
+float MonsterCover (entity obstacle)
+{
+	entity neighbor;
+
+	if (obstacle.takedamage != DAMAGE_YES || obstacle.health <= 0 || !obstacle.modelindex)
+		return FALSE;
+	if ((obstacle.effects & EF_NODRAW) || (obstacle.flags & FL_GODMODE) || obstacle.invincible_time > time)
+		return FALSE;
+	if (obstacle.headmodel != "" || obstacle.thingtype == THINGTYPE_FLESH || obstacle.thingtype == THINGTYPE_GREENFLESH)
+		return FALSE;
+	if (obstacle.delay || obstacle.inactive || obstacle.target != "" || obstacle.targetname != "" || obstacle.killtarget != "" || obstacle.failtarget != "" ||
+		obstacle.close_target != "" || obstacle.nexttarget != "" || obstacle.message || obstacle.movechain != world || obstacle.check_chain != world)
+		return FALSE;
+	if (obstacle.puzzle_id != "" || obstacle.puzzle_piece_1 != "" || obstacle.puzzle_piece_2 != "" ||
+		obstacle.puzzle_piece_3 != "" || obstacle.puzzle_piece_4 != "" || obstacle.items ||
+		obstacle.puzzle_inv1 != "" || obstacle.puzzle_inv2 != "" || obstacle.puzzle_inv3 != "" || obstacle.puzzle_inv4 != "" ||
+		obstacle.puzzle_inv5 != "" || obstacle.puzzle_inv6 != "" || obstacle.puzzle_inv7 != "" || obstacle.puzzle_inv8 != "")
+		return FALSE;
+
+	if (obstacle.classname == "breakable_brush")
+	{
+		// [2026-12-17] Komi - Of Raven's eight brush flags, only NOLINK (4) and TRANSLUCENT (32) are safe here.
+		if (obstacle.solid != SOLID_BSP || obstacle.th_die != chunk_death || obstacle.netname != "" ||
+			(obstacle.spawnflags & 219))
+			return FALSE;
+
+		// [2026-12-17] Komi - Standalone brushes link to themselves, but NOLINK can skip linkBreakables entirely.
+		if (obstacle.owner == obstacle && obstacle.enemy == obstacle)
+			return TRUE;
+		if (obstacle.owner != world || obstacle.enemy != world)
+			return FALSE;
+
+		// [2026-12-17] Komi - A neighbor awaiting linkBreakables can include even a NOLINK brush in its group.
+		neighbor = find(world, classname, "breakable_brush");
+		while (neighbor)
+		{
+			if (neighbor != obstacle)
+				if (EntitiesTouching(obstacle, neighbor))
+					return FALSE;
+			neighbor = find(neighbor, classname, "breakable_brush");
+		}
+		return TRUE;
+	}
+
+	if (obstacle.solid != SOLID_SLIDEBOX || !!obstacle.use || obstacle.owner != world || obstacle.controller != world)
+		return FALSE;
+	if (obstacle.classname == "barrel")
+		return (obstacle.netname == "obj_barrel" && obstacle.frags == BARREL_NORMAL &&
+			obstacle.th_die == barrel_die && !(obstacle.spawnflags & (DROP_USE | BARREL_RESPAWN)));
+	return (obstacle.th_die == chunk_death && (obstacle.classname == "obj_pot1" ||
+		obstacle.classname == "obj_pot2" || obstacle.classname == "obj_pot3"));
+}
+
 /*
 ============
 T_Damage
@@ -945,6 +1008,15 @@ entity holdent,lastleader,newking;
 			damage+=damage*do_mod/30;//from .84 - 1.23
 		}
 	}
+
+	// [2026-12-17] Komi - [JSH2 REDESIGN] Credit the attacker so a monster's missiles get the same bonus as melee.
+	if ((skill == 2 || skill == 3) && targ.classname == "breakable_brush" &&
+		(attacker == inflictor || inflictor.owner == attacker) &&
+		(attacker.flags & FL_MONSTER) && !(attacker.flags & FL_CLIENT) &&
+		!(attacker.controller.flags & FL_CLIENT) && !(attacker.owner.flags & FL_CLIENT))
+		if (cvar("jsp_monsterdamage"))
+			if (MonsterCover(targ))
+				damage *= skill;
 
 	if(targ.flags&FL_MONSTER&&inflictor.flags2&FL2_ADJUST_MON_DAM)
 		damage*=2;//Special- more damage against monsters
