@@ -214,10 +214,12 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 15 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 91 game fixes, 9 Raven HCC fixes, 15 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `575fb8e` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could lose the route to a higher floor after climbing onto an obstacle. With Spider Climbing and Advanced Monster Movement on and a matching engine, they can continue from an intermediate ledge toward the last place they saw you. |
+| `8171f90` | 2026-12-18 | Scaled angel statues | Small spiders could pass through the base of the angel in Blackmarsh. The collision boxes now fit the enlarged angel there and the four smaller angels in The Catacombs more closely. The statues stay in place. Older saves keep a statue's original box if the new one would trap a player or monster. |
 | `bbda177` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could pace at a ledge when you stood across a gap at the same height. With Spider Climbing on and a matching engine, they can climb down after checking for a dry landing and a wall they can climb on the other side. Wide gaps and steep slopes can still block them. |
 | `995b61c` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could pace below you when a drop separated them from a climbable wall. With Spider Climbing on and a matching engine, they can spot a wall farther ahead, crawl down a short drop onto a dry floor or gentle slope, then climb toward your last known position. Deep gaps and steep slopes can still block them. |
 | `92fe8d5` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on and a matching engine, spiders prefer to crawl down a ledge when they can reach a dry landing near your height. They can also climb a nearby wall and cross the ceiling to pounce on you. They can still walk, jump or drop when the surface route is blocked. |
