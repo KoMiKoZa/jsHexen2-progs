@@ -850,7 +850,7 @@ void ai_lost_enemy ()
 // [2026-12-16] Komi - [JSH2 REDESIGN] Keep authored movement and every one-argument movetogoal call on the classic path.
 string jsp_monstermovement (void)
 {
-	return "Advanced Monster Movement|Ground monsters turn smoothly and look for stairs. Imps and fallen angels steer around obstacles in flight. Eidolon can detour around pillars. Off restores classic pursuit.";
+	return "Advanced Monster Movement|Ground monsters turn smoothly and look for stairs. Imps and fallen angels avoid obstacles. Eidolon can detour around pillars. Route searches can briefly increase CPU usage.";
 }
 
 // [2026-12-18] Komi - Only the pursuer's own trail can stand in for a lost player, never a patrol point or another monster's trail.

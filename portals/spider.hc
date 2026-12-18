@@ -229,7 +229,7 @@ float r;
 // [2026-12-17] Komi - [JSH2 REDESIGN] Let spiders climb to a ledge or close in along an ambush perch.
 string jsp_spiderclimbing (void)
 {
-	return "Spider Climbing|Spiders can climb walls and solid objects, crawl under ledges and leap to higher ground. They can step down to a clear landing or pounce from a wall or ceiling.|off";
+	return "Spider Climbing|Spiders can climb walls and solid objects, crawl under ledges, leap up or drop down, and pounce from walls and ceilings. Checking routes can use extra CPU time.|off";
 }
 
 // [2026-12-17] Komi - The model's feet rest on the surface, but the crouch hull needs a clear 32 by 32 by 28 space to launch.
