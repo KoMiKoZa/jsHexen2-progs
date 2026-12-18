@@ -1018,6 +1018,8 @@ vector spider_path (float mode, float stride, vector start, vector surface, vect
 
 void SpiderSurfaceRun ();
 void SpiderSurfaceApproach ();
+void SpiderRimWalk ();
+float SpiderSurfacePlan (float retry, vector destination, float remembered, float resuming);
 
 // [2026-12-17] Komi - Keep the walking animation and turn the original model onto the new face over several frames.
 void SpiderSurfaceTurn (vector normal, vector along)
@@ -1069,9 +1071,23 @@ vector feet;
 void SpiderSurfaceSettle () [++ $swalk1..$swalk16]
 {
 	SpiderSurfaceTurn('0 0 1', self.pos1);
-	if (!self.angles_x && !self.angles_z)
-		self.think = SpiderRun;
 	thinktime self : SPIDER_FRAME_TIME;
+	if (self.angles_x || self.angles_z)
+		return;
+	self.think = SpiderRun;
+	if (self.monster_stage != -6)
+		return;
+	// [2026-12-18] Komi - Resume once from the actual landing, keeping the original destination while the next wall hides the player.
+	self.monster_stage = 0;
+	if (self.path_last != self.enemy || self.enemy.classname != "player" || self.enemy.health <= 0 ||
+		hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED) || !(self.flags & FL_ONGROUND) ||
+		self.teleport_time > time || vlen(self.velocity) > 1 || !cvar("jsp_spiderclimbing") || !cvar("pr_spidercrossing"))
+		return;
+	if (self.goalentity != self.enemy && !PursuitWaypoint())
+		return;
+	if (spider_prey())
+		self.monster_last_seen = self.enemy.origin;
+	SpiderSurfacePlan(FALSE, self.monster_last_seen, TRUE, TRUE);
 }
 
 // [2026-12-18] Komi - Keep following the surface out of sight without asking the engine for a pounce at the player's current position.
@@ -1109,6 +1125,7 @@ float seen, reach;
 		return;
 	}
 	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderpath") || time >= 0 - self.spiderGoPause ||
+		(self.monster_stage == -6 && (self.path_last != self.enemy || !cvar("pr_spidercrossing"))) ||
 		self.enemy.classname != "player" || self.enemy.health <= 0 ||
 		hidden_player(self.enemy) || !(self.enemy.flags2 & FL_ALIVE) || (self.enemy.artifact_active & ARTFLAG_STONED))
 	{
@@ -1133,7 +1150,7 @@ float seen, reach;
 			return;
 		}
 	}
-	if (self.monster_stage == -4 && cvar("pr_spiderdescent"))
+	if ((self.monster_stage == -4 || self.monster_stage == -6) && cvar("pr_spiderdescent"))
 		along = spider_path(8, self.speed, self.pos2, self.movedir, self.pos1);
 	else
 		along = spider_path(SpiderAdvanceMode(seen), self.speed, self.pos2, self.movedir, self.pos1);
@@ -1162,7 +1179,8 @@ float seen, reach;
 		SpiderSurfaceTurn(normal, along);
 		self.spiderActiveCount = 0;
 		self.think = SpiderSurfaceSettle;
-		self.monster_stage = 0;
+		if (self.monster_stage != -6)
+			self.monster_stage = 0;
 		self.monster_duration = 0;
 		self.monster_check = 0;
 		setorigin(self, next);
@@ -1226,6 +1244,26 @@ float moved;
 	return moved;
 }
 
+// [2026-12-18] Komi - If a drop interrupts the walk to a climbable wall, follow its face down to a checked foothold.
+float SpiderCrossLip ()
+{
+vector along;
+	if (self.monster_stage == -5 || self.path_last != self.enemy || !cvar("pr_spidercrossing") ||
+		self.waterlevel > 0 || !(self.flags & FL_ONGROUND) || (self.flags & FL_PARTIALGROUND) ||
+		self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0')
+		return FALSE;
+	along = spider_path(10, self.speed, self.pos2, '0 0 0', '0 0 0');
+	if (along == '0 0 0')
+		return FALSE;
+	self.pos1 = along;
+	self.pos2 = self.origin;
+	self.movedir = '0 0 1';
+	self.monster_stage = -6;
+	self.monster_duration = time + 1;
+	self.think = SpiderRimWalk;
+	return TRUE;
+}
+
 void SpiderSurfaceApproach () [++ $swalk1..$swalk16]
 {
 vector delta, face;
@@ -1255,6 +1293,9 @@ float moved;
 			moved = SpiderLipStep(delta);
 		if ((!moved || self.movedir != face || vlen(self.velocity) > 1) && self.think == SpiderSurfaceApproach)
 		{
+			if (!moved && self.movedir == face && vlen(self.velocity) <= 1)
+				if (SpiderCrossLip())
+					return;
 			self.think = SpiderRun;
 			self.monster_stage = -3;
 			self.monster_duration = time + 0.2;
@@ -1274,7 +1315,7 @@ float moved;
 	SpiderSurfaceGrip(self.pos2, self.movedir, self.pos1);
 }
 
-float SpiderSurfacePlan (float retry, vector destination, float remembered)
+float SpiderSurfacePlan (float retry, vector destination, float remembered, float resuming)
 {
 vector along, next, normal, side, delta;
 float cost, jump;
@@ -1302,7 +1343,8 @@ vector walking;
 	{
 		if (SpiderWalkLeg(self.origin, destination))
 			return -1;
-		if (cvar("pr_monstermovement"))
+		// [2026-12-18] Komi - After crossing a drop, keep the direct walk check but skip a second grid search for a detour.
+		if (!resuming && cvar("pr_monstermovement"))
 		if (cvar("pr_pursuitroutes"))
 		{
 			walking = spider_path(5, self.speed, destination, '1 0 0' * cost, '0 0 0');
@@ -1341,6 +1383,11 @@ vector walking;
 	self.movedir = normal;
 	self.monster_stage = 0;
 	self.monster_last_seen = destination;
+	// [2026-12-18] Komi - Tie the saved approach to this player so a target change cancels the crossing.
+	if (resuming)
+		self.path_last = world;
+	else
+		self.path_last = self.enemy;
 	self.monster_duration = time + 0.5 + vlen(next - self.origin) * 0.05 / self.speed;
 	self.think = SpiderSurfaceApproach;
 	thinktime self : SPIDER_FRAME_TIME;
@@ -1355,7 +1402,16 @@ vector along, next, normal;
 	thinktime self : SPIDER_FRAME_TIME;
 	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderdescent") || time > self.monster_duration ||
 		self.teleport_time > time || !(self.flags & FL_ONGROUND) || vlen(self.velocity) > 1 ||
-		self.enemy != self.goalentity || !spider_prey() || vlen(self.origin - self.pos2) > 1)
+		vlen(self.origin - self.pos2) > 1)
+		return;
+	if (self.monster_stage == -6)
+	{
+		if (!cvar("pr_spidercrossing") || self.path_last != self.enemy || self.enemy.health <= 0 ||
+			hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED) ||
+			(self.goalentity != self.enemy && !PursuitWaypoint()))
+			return;
+	}
+	else if (self.enemy != self.goalentity || !spider_prey())
 		return;
 	along = spider_path(8, self.speed, self.origin, '0 0 1', self.pos1);
 	if (along == '0 0 0')
@@ -1375,7 +1431,8 @@ vector along, next, normal;
 	self.flags(-)FL_PARTIALGROUND;
 	self.flags(+)FL_FLY;
 	self.spiderGoPause = 0 - (time + 3.5);
-	self.monster_stage = -4;
+	if (self.monster_stage != -6)
+		self.monster_stage = -4;
 	SpiderSurfaceGrip(next, normal, along);
 }
 
@@ -1412,6 +1469,14 @@ vector along, next, normal;
 	return TRUE;
 }
 
+// [2026-12-18] Komi - Only extend uphill searches on engines that can cross a drop on the way to the next wall.
+float SpiderClimbRange (float distance)
+{
+	if (distance <= 384)
+		return TRUE;
+	return distance <= 480 && cvar("pr_spidercrossing");
+}
+
 float SpiderTryClimb ()
 {
 vector delta, normal, face, side;
@@ -1438,12 +1503,12 @@ float route, retry;
 			return FALSE;
 		// [2026-12-18] Komi - The waypoint stores the player's center when last seen, while the route planner needs the height of the floor.
 		face = self.goalentity.origin - '0 0 28';
-		if (face_z - self.origin_z < 32 || vhlen(face - self.origin) > 384)
+		if (face_z - self.origin_z < 32 || !SpiderClimbRange(vhlen(face - self.origin)))
 			return FALSE;
 		retry = self.monster_stage == -3 && time < self.monster_duration + 0.5;
 		self.monster_stage = 0;
 		self.monster_duration = time + 0.2;
-		return SpiderSurfacePlan(retry, face, TRUE) > 0;
+		return SpiderSurfacePlan(retry, face, TRUE, FALSE) > 0;
 	}
 	if (self.origin_z - self.enemy.origin_z > 18)
 	{
@@ -1472,11 +1537,11 @@ float route, retry;
 	self.monster_duration = time + 0.2;
 	delta = self.enemy.origin - self.origin;
 	delta_z = 0;
-	if (vlen(delta) > 384 || !spider_prey())
+	if (!SpiderClimbRange(vlen(delta)) || !spider_prey())
 		return FALSE;
 	if (cvar("pr_spiderpath"))
 	{
-		route = SpiderSurfacePlan(retry, self.enemy.origin, FALSE);
+		route = SpiderSurfacePlan(retry, self.enemy.origin, FALSE, FALSE);
 		if (route)
 			return route > 0;
 	}
