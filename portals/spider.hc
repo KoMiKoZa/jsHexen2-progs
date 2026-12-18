@@ -1438,7 +1438,8 @@ vector along, next, normal;
 
 float SpiderTrySurface (float mode)
 {
-vector along, next, normal;
+vector along, next, normal, walking;
+float cost;
 	if (self.flags & FL_PARTIALGROUND || self.waterlevel > 0 || !cvar("pr_spiderdescent"))
 		return FALSE;
 	if (self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0')
@@ -1450,6 +1451,13 @@ vector along, next, normal;
 		return FALSE;
 	next = trace_endpos;
 	normal = trace_plane_normal;
+	if (mode == 11 && normal_z == 1 && cvar("pr_monstermovement"))
+	{
+		cost = trace_plane_dist;
+		walking = spider_path(5, self.speed, self.enemy.origin, '1 0 0' * cost, '0 0 0');
+		if (walking_x > 0)
+			return FALSE;
+	}
 	self.velocity = '0 0 0';
 	self.spiderActiveCount = 0;
 	self.monster_stage = 0;
@@ -1458,8 +1466,16 @@ vector along, next, normal;
 	self.pos1 = along;
 	self.pos2 = next;
 	self.movedir = normal;
-	if (mode == 7)
+	if (normal_z == 1)
+	{
+		// [2026-12-18] Komi - Resume the crossing from the lower floor even if the ledge hides the player on the way down.
+		if (mode == 11)
+		{
+			self.monster_stage = -6;
+			self.path_last = self.enemy;
+		}
 		self.think = SpiderRimWalk;
+	}
 	else
 	{
 		self.monster_stage = -5;
@@ -1480,7 +1496,7 @@ float SpiderClimbRange (float distance)
 float SpiderTryClimb ()
 {
 vector delta, normal, face, side;
-float route, retry;
+float route, retry, gap;
 	if (!(self.flags & FL_ONGROUND) || self.movetype != MOVETYPE_STEP || self.speed <= 0 ||
 		self.enemy.classname != "player" || self.controller != world || self.teleport_time > time)
 		return FALSE;
@@ -1525,9 +1541,15 @@ float route, retry;
 	if (self.enemy.origin_z - self.origin_z < 32)
 	{
 		route = vhlen(self.enemy.origin - self.origin);
-		if (route >= 140 && route <= 320 && self.monster_check <= time)
+		if (route >= 140 && route <= 480 && self.monster_check <= time)
 		{
+			// [2026-12-18] Komi - Share the ceiling retry delay so a blocked gap never causes a new search on every walk frame.
+			gap = cvar("pr_spidergap");
+			if (!gap && route > 320)
+				return FALSE;
 			self.monster_check = time + 0.6;
+			if (gap)
+				return SpiderTrySurface(11);
 			return SpiderTrySurface(9);
 		}
 		return FALSE;
