@@ -1526,6 +1526,9 @@ float route, retry, gap;
 	// [2026-12-18] Komi - A leap from a climb can fall short of the far lip, so try its last visible destination once on landing.
 	if (self.monster_stage == -8)
 	{
+		// [2026-12-18] Komi - A landing on a slope can register one foot before the climbing hull has support.
+		if ((self.flags & FL_PARTIALGROUND) && self.jump_flag > time + 4)
+			return FALSE;
 		self.monster_stage = 0;
 		if (self.goalentity == self.enemy && self.path_last == self.enemy && self.jump_flag > time + 4 &&
 			self.monster_last_seen_z - self.origin_z >= 32 && SpiderClimbRange(vhlen(self.monster_last_seen - self.origin)) &&
@@ -1959,6 +1962,17 @@ void SpiderJumpTouch ()
 	}
 }
 
+void SpiderRememberJump ()
+{
+	// [2026-12-18] Komi - Only a visible takeoff after a climb can supply a landing retry in the first three seconds of the seven-second jump cooldown.
+	if (self.path_last == self.enemy && self.goalentity == self.enemy && cvar("jsp_spiderclimbing") &&
+		cvar("pr_monstermovement") && cvar("pr_spidercrossing") && spider_prey())
+	{
+		self.monster_stage = -8;
+		self.monster_last_seen = self.enemy.origin;
+	}
+}
+
 void SpiderJumpBegin(void) [++ $sjump1..$sjump11]
 {
 	if(self.frame==$sjump1)
@@ -1982,13 +1996,7 @@ void SpiderJumpBegin(void) [++ $sjump1..$sjump11]
 //FIXME: If land on someone, jump off!
 		self.last_attack=time;
 		self.touch=SpiderJumpTouch;
-		// [2026-12-18] Komi - Only a visible takeoff after a climb can supply a landing retry in the first three seconds of the seven-second jump cooldown.
-		if (self.path_last == self.enemy && self.goalentity == self.enemy && cvar("jsp_spiderclimbing") &&
-			cvar("pr_monstermovement") && cvar("pr_spidercrossing") && spider_prey())
-		{
-			self.monster_stage = -8;
-			self.monster_last_seen = self.enemy.origin;
-		}
+		SpiderRememberJump();
 		makevectors(self.angles);
 	    self.jump_flag=time + 7;        //Only try to jump once every 7 seconds
 	    self.velocity=v_forward*self.level*12*self.scale;

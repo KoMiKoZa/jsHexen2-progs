@@ -179,6 +179,7 @@ a clear jump arc to the enemy and the monster will not land in
 water or lava, the monster will attempt to jump the distance.
 ==================================================================
 */
+void SpiderRememberJump ();
 float CheckJump (float print_err)
 {
 local vector spot1, spot2, jumpdir;
@@ -342,6 +343,9 @@ float jump_height, jumpup, ignore_height;
 //		ChangeYaw();
 		if(self.think!=SpiderJumpBegin)
 	    {
+			// [2026-12-18] Komi - The chase can launch a spider directly without playing its attack windup.
+			if (self.model == "models/spider.mdl")
+				SpiderRememberJump();
 		    self.jump_flag=time + 7;        //Only try to jump once every 7 seconds
 			SightSound();
 			if(!jumpup)
