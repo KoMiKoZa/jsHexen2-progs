@@ -58,7 +58,8 @@ ledge while you stood below. **Advanced Monster Movement** changes how they chas
   leave them stuck.
 - **Spiders.** If one lands on another, it can step off when there is room. Spiders
   can follow a detour and move into bite range before attacking. With Spider Climbing
-  on, they can also climb toward the spot where they last saw you.
+  on, they can also climb toward your last known position. If the trail breaks,
+  a spider can use a recorded spot above it for up to three seconds to find a climb.
 - **Flight.** Imps approach more steadily and settle into a hover. Fallen angels steer
   toward the spot they chose for an attack. Both can adjust their height or go around
   nearby obstacles. They can still get boxed in.
@@ -217,6 +218,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `de6fa1b` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could pace below a ledge when it hid you from view. With Spider Climbing and Advanced Monster Movement on, a spider that loses your trail can use its last recorded spot above it for up to three seconds to find a climb. Moving out of sight leaves that spot where it was. |
 | `c634482` | 2026-12-18 | Option descriptions | **[JSH2 REDESIGN]** The descriptions for Advanced Monster Movement and Spider Climbing now explain that checking routes can briefly increase CPU usage. |
 | `9f5a991` | 2026-12-18 | Ground pursuit | **[JSH2 REDESIGN]** With Advanced Monster Movement on and a matching engine, ground monsters can retry a blocked route uphill or around a corner. Spiders can get off each other and close in before biting. With Spider Climbing also on, they compare nearby routes for travel time and crowding and can climb toward your last known position. Narrow passages can still slow a group down. |
 | `dba9771` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on, spiders could hesitate below you or stop at a shallow drop. They now check for a climb earlier during a pause, cross small drops onto dry ground and retry after a push. With a matching engine and Advanced Monster Movement on, they also favor another route after a blocked approach. They can still crowd together at narrow ledges. |
