@@ -298,6 +298,7 @@ void() worldspawn =
 };
 
 float tornado_chains_checked;
+float angel_bounds_checked;
 
 void() StartFrame =
 {
@@ -306,6 +307,12 @@ void() StartFrame =
 	{
 		tornado_restore_passengers();
 		tornado_chains_checked = TRUE;
+	}
+	// [2026-12-18] Komi - Older saves replace the spawn bounds, including saves that already repaired tornado passengers.
+	if (!angel_bounds_checked && framecount >= 2)
+	{
+		RestoreAngelBounds();
+		angel_bounds_checked = TRUE;
 	}
 	teamplay = cvar("teamplay");
 	skill = cvar("skill");

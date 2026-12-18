@@ -1423,6 +1423,71 @@ void obj_tombstone2 (void)
 	CreateEntityNew(self,ENT_TOMBSTONE2,"models/tombstn2.mdl",chunk_death);
 }
 
+// [2026-12-18] Komi - [RAVEN BUGFIX] The renderer scales the angel about its center, so the feet move relative to the map origin.
+void AngelBounds(entity statue, float restoring)
+{
+	vector low, high;
+	float width, depth, offset;
+	entity actor;
+
+	if (statue.scale <= 0 || statue.scale == 1 || statue.scale > 2.5 ||
+		statue.drawflags & (SCALE_TYPE_MASKIN | SCALE_ORIGIN_MASKIN) ||
+		statue.angles_x || statue.angles_z)
+		return;
+
+	// [2026-12-18] Komi - Round out anglstat.mdl's outer extents using its packed vertex scales and the renderer's 127.95 pivot.
+	offset = (statue.scale - 1) * 127.95;
+	width = ceil(49.105976 + 0.36206874 * offset);
+	depth = ceil(29.452795 + 0.22880602 * offset);
+	if (statue.angles_y == 0 || statue.angles_y == 180)
+	{
+		high_x = width;
+		high_y = depth;
+	}
+	else if (statue.angles_y == 90 || statue.angles_y == 270)
+	{
+		high_x = depth;
+		high_y = width;
+	}
+	else
+		return;
+	low_x = 0 - high_x;
+	low_y = 0 - high_y;
+	low_z = floor(0 - 0.51457876 * offset);
+	high_z = ceil(0.51457876 * (255 * statue.scale - offset));
+	if (statue.mins == low && statue.maxs == high)
+		return;
+
+	// [2026-12-18] Komi - Keep the original box in an old save if expanding it would trap a player or monster.
+	if (restoring)
+	{
+		actor = nextent(world);
+		while (actor)
+		{
+			if (actor.flags & (FL_CLIENT | FL_MONSTER) && actor.solid >= SOLID_BBOX &&
+				actor.absmin_x < statue.origin_x + high_x && actor.absmax_x > statue.origin_x + low_x &&
+				actor.absmin_y < statue.origin_y + high_y && actor.absmax_y > statue.origin_y + low_y &&
+				actor.absmin_z < statue.origin_z + high_z && actor.absmax_z > statue.origin_z + low_z)
+				return;
+			actor = nextent(actor);
+		}
+	}
+	setsize(statue, low, high);
+}
+
+void RestoreAngelBounds(void)
+{
+	entity statue;
+
+	statue = find(world, classname, "obj_statue_angel");
+	while (statue)
+	{
+		if (statue.model == "models/anglstat.mdl" && statue.solid == SOLID_SLIDEBOX)
+			AngelBounds(statue, TRUE);
+		statue = find(statue, classname, "obj_statue_angel");
+	}
+}
+
 /*QUAKED obj_statue_angel (0.3 0.1 0.6) (-60 -60 0) (60 60 120)
 A statue of Xena in all her glory, sorry - just wishful thinking. It's a statue of an angle praying.
 -------------------------FIELDS-------------------------
@@ -1433,6 +1498,7 @@ void obj_statue_angel (void)
 {
 	precache_model("models/anglstat.mdl");
 	CreateEntityNew(self,ENT_STATUE_ANGEL,"models/anglstat.mdl",chunk_death);
+	AngelBounds(self, FALSE);
 }
 
 void webs_think (void) [++ 1 .. 100]
