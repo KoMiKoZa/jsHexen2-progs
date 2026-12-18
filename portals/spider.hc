@@ -1913,22 +1913,31 @@ float SpiderWalkingRoute ()
 
 void SpiderRun(void) [++ $swalk1..$swalk16]
 {
+float following;
 	if (self.spiderGoPause < 0)
 	{
 		spider_crawl();
 		return;
 	}
-	if (SpiderWalkingRoute())
+	following = SpiderWalkingRoute();
+	if (!following)
+	{
+		if (SpiderTryLatch())
+			return;
+		if (SpiderTryClimb())
+			return;
+		// [2026-12-18] Komi - Give the spider time to reach a climbable part of the wall before resuming random pauses and strafing.
+		if (self.goalentity.think == SpiderTrailEnd)
+			if (PursuitWaypoint())
+				following = cvar("jsp_spiderclimbing");
+	}
+	if (following)
 	{
 		if (self.attack_state == AS_SLIDING)
 			self.attack_state = AS_STRAIGHT;
 	}
 	else
 	{
-		if (SpiderTryLatch())
-			return;
-		if (SpiderTryClimb())
-			return;
 		if((self.spiderActiveCount += 1) > self.spiderGoPause && random()>skill/5)
 		{ // Pause for a bit
 			SpiderPauseInit();

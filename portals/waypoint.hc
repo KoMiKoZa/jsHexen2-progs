@@ -73,8 +73,88 @@ void()WaypointTouch=
                 ResetWaypoints();
 };
 */
+// [2026-12-18] Komi - [JSH2 REDESIGN] Keep the end of a broken spider trail fixed so it cannot follow a player behind cover.
+float SpiderTrailEnabled ()
+{
+	if (!cvar("jsp_spiderclimbing") || !cvar("pr_monstermovement"))
+		return FALSE;
+	return cvar("pr_pursuitroutes");
+}
+
+float SpiderTrailValid ()
+{
+entity spider;
+	spider = self.controller;
+	if (spider.model != "models/spider.mdl" || !(spider.flags2 & FL_ALIVE) ||
+		spider.movetype != MOVETYPE_STEP || spider.enemy != self.enemy || self.lifetime <= time ||
+		self.enemy.classname != "player" || self.enemy.health <= 0 || !(self.enemy.flags2 & FL_ALIVE) ||
+		hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED))
+		return FALSE;
+	return !visible2ent(self.enemy, spider);
+}
+
+void SpiderTrailEnd ()
+{
+	if (self.controller.goalentity == self)
+	{
+		if (SpiderTrailEnabled())
+		if (SpiderTrailValid())
+		{
+			thinktime self : 0.2;
+			return;
+		}
+		self.controller.goalentity = self.controller.enemy;
+	}
+	remove(self);
+}
+
+float SpiderTrailSpot (entity spider)
+{
+	if (self.point_seq > spider.mintel || self.wallspot == '0 0 0' ||
+		self.wallspot_z - spider.origin_z < 60 || vhlen(self.wallspot - spider.origin) > 384)
+		return FALSE;
+	if (!SpiderTrailValid())
+		return FALSE;
+	// [2026-12-18] Komi - A waypoint can start with the player's unseen position, so check the stored spot from the trail before using it.
+	traceline(self.origin + self.view_ofs, self.wallspot, TRUE, self);
+	return trace_fraction == 1 && !trace_startsolid;
+}
+
+float FinishSpiderTrail ()
+{
+entity spider;
+	spider = self.controller;
+	if (self.point_seq < 2 || (spider.goalentity != spider.enemy && spider.goalentity != self))
+		return FALSE;
+	// [2026-12-18] Komi - A removed predecessor can still hold its old goal until the engine reuses its slot.
+	if (self.lockentity.modelindex || spider.goalentity == self)
+	if (self.lockentity.goalentity == self || self.lockentity.trigger_field == self)
+		return FALSE;
+	if (!SpiderTrailEnabled())
+		return FALSE;
+
+	// [2026-12-18] Komi - Discard a broken trail before it can create a new waypoint for the wrong player.
+	if (!SpiderTrailSpot(spider))
+	{
+		if (spider.goalentity == self)
+			spider.goalentity = spider.enemy;
+		remove(self);
+		return TRUE;
+	}
+	setorigin(self, self.wallspot);
+	spider.goalentity = self;
+	if (self.lifetime > time + 3)
+		self.lifetime = time + 3;
+	self.think = SpiderTrailEnd;
+	thinktime self : 0.2;
+	return TRUE;
+}
+
 void() SetNextWaypoint =
 {
+	if (self.classname == "waypoint" && self.controller.model == "models/spider.mdl")
+		if (FinishSpiderTrail())
+			return;
         if(visible(self.enemy)&&self.classname=="waypoint")//keep the spot in mind, but don't spawn there yet
             self.wallspot=(self.enemy.absmin+self.enemy.absmax)*0.5;
 //Don't set more if self.point_seq>=self.controller.mintel
