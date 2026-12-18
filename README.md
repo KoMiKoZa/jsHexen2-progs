@@ -218,6 +218,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `bbda177` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could pace at a ledge when you stood across a gap at the same height. With Spider Climbing on and a matching engine, they can climb down after checking for a dry landing and a wall they can climb on the other side. Wide gaps and steep slopes can still block them. |
 | `995b61c` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could pace below you when a drop separated them from a climbable wall. With Spider Climbing on and a matching engine, they can spot a wall farther ahead, crawl down a short drop onto a dry floor or gentle slope, then climb toward your last known position. Deep gaps and steep slopes can still block them. |
 | `92fe8d5` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on and a matching engine, spiders prefer to crawl down a ledge when they can reach a dry landing near your height. They can also climb a nearby wall and cross the ceiling to pounce on you. They can still walk, jump or drop when the surface route is blocked. |
 | `92fe8d5` | 2026-12-18 | Spider Latch | **[JSH2 REDESIGN]** Small spiders could sit on your head and keep biting. With Spider Latch on, a direct landing on your head can now start a face grab. You hear a thump and a skitter when a spider grabs on. With either spider option on, a spider that stays on your head without grabbing hops off after its next bite. |
