@@ -160,10 +160,15 @@ float resting_step_monster(entity actor)
 		actor.frozen <= 0 && !(actor.artifact_active & ARTFLAG_STONED));
 }
 
+float SpiderHeadContact ();
+
 void obj_push()
 {//MG
 vector pushdir,pushangle;
 float ontop,pushed,inertia,force,walkforce;
+	if (other.classname == "player" && self.model == "models/spider.mdl")
+		if (SpiderHeadContact())
+			return;
 
 // [2026-11-11] jsH2+ ontop starts clear. It is only set below when something stands on top,
 // and a local keeps its old value between calls, so a side push could find it still set

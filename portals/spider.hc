@@ -229,7 +229,7 @@ float r;
 // [2026-12-17] Komi - [JSH2 REDESIGN] Let spiders climb to a ledge or close in along an ambush perch.
 string jsp_spiderclimbing (void)
 {
-	return "Spider Climbing|Spiders can climb walls and solid objects, crawl under ledges, leap up or drop down, and pounce from walls and ceilings. Checking routes can use extra CPU time.|off";
+	return "Spider Climbing|Spiders can climb up and down walls and solid objects, crawl along ceilings and pounce from above. Checking routes can use extra CPU time.|off";
 }
 
 // [2026-12-17] Komi - The model's feet rest on the surface, but the crouch hull needs a clear 32 by 32 by 28 space to launch.
@@ -304,7 +304,7 @@ float spider_prey (void)
 // [2026-12-17] Komi - [JSH2 REDESIGN] Small spiders can make a short, dodgeable leap at the player's face.
 string jsp_spiderlatch (void)
 {
-	return "Spider Latch|Small spiders can grab your face for up to three seconds. Use a Disc, teleport, dive underwater or land hard to escape. Your weapon returns when the spider lets go.|off";
+	return "Spider Latch|Small spiders can leap at your face or land on your head and grab on for up to three seconds. Use a Disc, teleport, dive underwater or land hard to escape.|off";
 }
 
 
@@ -483,30 +483,20 @@ void SpiderLatchHold ()
 	thinktime self : SPIDER_FRAME_TIME;
 }
 
-void SpiderLatchTouch ()
+float SpiderGrabFace (entity host)
 {
-entity host, slot;
-vector delta, yaw;
-float index, frontGap;
-	host = other;
-	if (self.think != SpiderLatchFlight || self.health <= 0)
-		return;
-	if (host != self.enemy || hidden_player(host) || SpiderProtected(host) || host.monster_duration > time ||
-		SpiderLatched(host) || !cvar("jsp_spiderlatch"))
-	{
-		SpiderJumpTouch();
-		return;
-	}
-	delta = self.origin - SpiderFace(host);
-	yaw = '0 0 0';
-	yaw_y = host.v_angle_y;
-	makevectors(yaw);
-	frontGap = delta * v_forward;
-	if (frontGap <= 0 || fabs(delta * v_right) > 15 || delta_z > 0 || delta_z < -16)
-	{
-		SpiderJumpTouch();
-		return;
-	}
+entity slot;
+float index;
+	if (!(self.spiderType & 1) || self.maxs_z > 16 || self.owner != world || self.abslight ||
+		self.controller != world || self.drawflags != SCALE_ORIGIN_BOTTOM || self.frozen > 0 ||
+		self.health <= 0 || !(self.flags2 & FL_ALIVE) || host != self.enemy || !cvar("jsp_spiderlatch"))
+		return FALSE;
+	if (host.frozen > 0 || host.monster_duration > time || hidden_player(host))
+		return FALSE;
+	if (SpiderProtected(host))
+		return FALSE;
+	if (SpiderLatched(host))
+		return FALSE;
 	// [2026-12-17] Komi - The unused light byte on normally lit spiders identifies the victim for the existing entity protocol.
 	slot = world;
 	index = 0;
@@ -516,7 +506,7 @@ float index, frontGap;
 		index += 1;
 	} while (slot != host && slot != world && index < 32);
 	if (slot != host)
-		return;
+		return FALSE;
 	self.abslight = (160.5 + index) / 255;
 	self.owner = host;
 	host.path_last = self;
@@ -532,7 +522,45 @@ float index, frontGap;
 	self.think = SpiderLatchHold;
 	self.frame = $swait26;
 	thinktime self : 0;
+	self.spiderActiveCount = 0;
+	self.groundentity = world;
 	SpiderStopWeapon(host);
+	// [2026-12-18] Komi - Play the thump and skitter once on contact, independently of the later bite sounds.
+	sound(self, CHAN_ITEM, "fx/thngland.wav", 0.8, ATTN_NORM);
+	sound(self, CHAN_BODY, "spider/step3.wav", 1, ATTN_NORM);
+	return TRUE;
+}
+
+// [2026-12-18] Komi - Only a descending hit on the top of the player's hull can turn an ordinary jump into a grab.
+float SpiderHeadContact ()
+{
+vector delta;
+	if (other.classname != "player" || other != self.enemy || self.velocity_z >= 0 ||
+		(self.flags & (FL_ONGROUND | FL_FLY)) || self.think == SpiderLatchRecover ||
+		(self.movetype != MOVETYPE_STEP && self.movetype != MOVETYPE_TOSS))
+		return FALSE;
+	delta = self.origin - other.origin;
+	if (fabs(delta_z - other.maxs_z) > 1 || fabs(delta_x) > other.maxs_x || fabs(delta_y) > other.maxs_y)
+		return FALSE;
+	return SpiderGrabFace(other);
+}
+
+void SpiderLatchTouch ()
+{
+vector delta, yaw;
+	if (self.think != SpiderLatchFlight || self.health <= 0)
+		return;
+	if (other == self.enemy)
+	{
+		delta = self.origin - SpiderFace(other);
+		yaw = '0 0 0';
+		yaw_y = other.v_angle_y;
+		makevectors(yaw);
+		if (delta * v_forward > 0 && fabs(delta * v_right) <= 15 && delta_z <= 0 && delta_z >= -16)
+			if (SpiderGrabFace(other))
+				return;
+	}
+	SpiderJumpTouch();
 }
 
 void SpiderLatchFlight ()
@@ -1010,6 +1038,11 @@ float pitch, yaw, roll;
 	}
 	else if (normal_z > 0)
 		yaw = vectoyaw(along);
+	else if (along_z < 0)
+	{
+		pitch = -90;
+		yaw = vectoyaw(normal);
+	}
 	else
 	{
 		pitch = 90;
@@ -1052,7 +1085,7 @@ float SpiderAdvanceMode (float seen)
 void SpiderSurfaceRun () [++ $swalk1..$swalk16]
 {
 vector along, next, normal, delta;
-float seen;
+float seen, reach;
 	// [2026-12-17] Komi - Push triggers overwrite movedir, so reconstruct the attached face from the hit box before testing displacement.
 	normal = normalize(self.mins + self.maxs);
 	if (self.teleport_time > time || (vlen(self.velocity) <= 1 && vlen(spider_launch_origin(self.origin, normal) - self.pos2) > 2))
@@ -1086,7 +1119,10 @@ float seen;
 	if (seen)
 	{
 		delta = self.enemy.origin - self.pos2;
-		if (self.movedir_z < 0 && delta_z <= -48 && delta_z >= -208 && vhlen(delta) <= 72)
+		reach = 72;
+		if (self.monster_stage == -5)
+			reach = 40;
+		if (self.movedir_z < 0 && delta_z <= -48 && delta_z >= -208 && vhlen(delta) <= reach)
 		{
 			spider_release(TRUE);
 			return;
@@ -1097,7 +1133,10 @@ float seen;
 			return;
 		}
 	}
-	along = spider_path(SpiderAdvanceMode(seen), self.speed, self.pos2, self.movedir, self.pos1);
+	if (self.monster_stage == -4 && cvar("pr_spiderdescent"))
+		along = spider_path(8, self.speed, self.pos2, self.movedir, self.pos1);
+	else
+		along = spider_path(SpiderAdvanceMode(seen), self.speed, self.pos2, self.movedir, self.pos1);
 	if (along == '0 0 0')
 	{
 		spider_release(FALSE);
@@ -1123,7 +1162,9 @@ float seen;
 		SpiderSurfaceTurn(normal, along);
 		self.spiderActiveCount = 0;
 		self.think = SpiderSurfaceSettle;
+		self.monster_stage = 0;
 		self.monster_duration = 0;
+		self.monster_check = 0;
 		setorigin(self, next);
 		tracearea(next, next - '0 0 2', '-16 -16 0', '16 16 28', FALSE, self);
 		if (trace_fraction < 1 && !trace_startsolid && trace_plane_normal_z > 0.7)
@@ -1134,6 +1175,14 @@ float seen;
 		thinktime self : SPIDER_FRAME_TIME;
 		walkmove(0, 0, FALSE);
 		return;
+	}
+	// [2026-12-18] Komi - Turn across the ceiling toward the planned spot, even when the approach was along a side wall.
+	if (self.monster_stage == -5 && normal_z < 0)
+	{
+		delta = self.monster_last_seen - next;
+		delta_z = 0;
+		if (vlen(delta) > 1)
+			along = normalize(delta);
 	}
 	if (self.frame == $swalk1 || self.frame == $swalk9)
 		spider_noise();
@@ -1290,9 +1339,75 @@ vector walking;
 	self.pos1 = along;
 	self.pos2 = next;
 	self.movedir = normal;
+	self.monster_stage = 0;
 	self.monster_last_seen = destination;
 	self.monster_duration = time + 0.5 + vlen(next - self.origin) * 0.05 / self.speed;
 	self.think = SpiderSurfaceApproach;
+	thinktime self : SPIDER_FRAME_TIME;
+	return TRUE;
+}
+
+// [2026-12-18] Komi - Walk over the rim a stride at a time, checking the supporting surface again before turning down the wall.
+void SpiderRimWalk () [++ $swalk1..$swalk16]
+{
+vector along, next, normal;
+	self.think = SpiderRun;
+	thinktime self : SPIDER_FRAME_TIME;
+	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderdescent") || time > self.monster_duration ||
+		self.teleport_time > time || !(self.flags & FL_ONGROUND) || vlen(self.velocity) > 1 ||
+		self.enemy != self.goalentity || !spider_prey() || vlen(self.origin - self.pos2) > 1)
+		return;
+	along = spider_path(8, self.speed, self.origin, '0 0 1', self.pos1);
+	if (along == '0 0 0')
+		return;
+	next = trace_endpos;
+	normal = trace_plane_normal;
+	if (normal_z == 1)
+	{
+		self.pos2 = next;
+		self.think = SpiderRimWalk;
+		SpiderSurfaceTurn(normal, along);
+		setorigin(self, next);
+		walkmove(0, 0, FALSE);
+		return;
+	}
+	self.flags(-)FL_ONGROUND;
+	self.flags(-)FL_PARTIALGROUND;
+	self.flags(+)FL_FLY;
+	self.spiderGoPause = 0 - (time + 3.5);
+	self.monster_stage = -4;
+	SpiderSurfaceGrip(next, normal, along);
+}
+
+float SpiderTrySurface (float mode)
+{
+vector along, next, normal;
+	if (self.flags & FL_PARTIALGROUND || self.waterlevel > 0 || !cvar("pr_spiderdescent"))
+		return FALSE;
+	if (self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0')
+		return FALSE;
+	if (!spider_prey())
+		return FALSE;
+	along = spider_path(mode, self.speed, self.origin, '0 0 0', '0 0 0');
+	if (along == '0 0 0')
+		return FALSE;
+	next = trace_endpos;
+	normal = trace_plane_normal;
+	self.velocity = '0 0 0';
+	self.spiderActiveCount = 0;
+	self.monster_stage = 0;
+	self.monster_last_seen = self.enemy.origin;
+	self.monster_duration = time + 1;
+	self.pos1 = along;
+	self.pos2 = next;
+	self.movedir = normal;
+	if (mode == 7)
+		self.think = SpiderRimWalk;
+	else
+	{
+		self.monster_stage = -5;
+		self.think = SpiderSurfaceApproach;
+	}
 	thinktime self : SPIDER_FRAME_TIME;
 	return TRUE;
 }
@@ -1333,11 +1448,25 @@ float route, retry;
 	if (self.origin_z - self.enemy.origin_z > 18)
 	{
 		delta = self.enemy.origin - self.origin;
+		if (delta_z <= -32 && vhlen(delta) <= 384 && self.monster_check <= time)
+		{
+			self.monster_check = time + 0.3;
+			if (SpiderTrySurface(7))
+				return TRUE;
+		}
 		delta_z = 0;
 		return SpiderStepDown(delta);
 	}
 	if (self.enemy.origin_z - self.origin_z < 32)
+	{
+		route = vhlen(self.enemy.origin - self.origin);
+		if (route >= 140 && route <= 320 && self.monster_check <= time)
+		{
+			self.monster_check = time + 0.6;
+			return SpiderTrySurface(9);
+		}
 		return FALSE;
+	}
 	retry = self.monster_stage == -3 && time < self.monster_duration + 0.5;
 	self.monster_stage = 0;
 	self.monster_duration = time + 0.2;
@@ -1714,6 +1843,8 @@ void SpiderMeleeSettle (void) [++ $sjump12..$sjump16]
 
 void SpiderJumpTouch ()
 {
+	if (SpiderHeadContact())
+		return;
 	if(other.takedamage&&other.model!="models/spider.mdl")
 	{
 		T_Damage(other,self,self,10);
@@ -1810,6 +1941,39 @@ void SpiderJumpOffWall(void) [++ $sjump1..$sjump11]
 			self.frame-=1;
 }
 
+// [2026-12-18] Komi - A spider without a grip gets one normal bite before springing off the player's head.
+float SpiderLeaveHead ()
+{
+vector away;
+	if (!(self.flags & FL_ONGROUND) || self.enemy.classname != "player" || self.owner != world ||
+		fabs(self.origin_z - self.enemy.origin_z - self.enemy.maxs_z) > 1)
+		return FALSE;
+	if (!cvar("jsp_spiderclimbing") && !cvar("jsp_spiderlatch"))
+		return FALSE;
+	tracearea(self.origin, self.origin - '0 0 2', self.mins, self.maxs, FALSE, self);
+	if (trace_ent != self.enemy || trace_fraction == 1 || trace_plane_normal_z < 0.7)
+		return FALSE;
+	away = self.origin - self.enemy.origin;
+	away_z = 0;
+	if (vlen(away) < 1)
+	{
+		makevectors(self.angles);
+		away = v_forward;
+	}
+	self.owner = self.enemy;
+	self.monster_duration = time + 0.35;
+	self.jump_flag = time + 4;
+	self.velocity = normalize(away) * 170;
+	self.velocity_z = 90;
+	self.flags(-)FL_ONGROUND;
+	self.groundentity = world;
+	self.movetype = MOVETYPE_TOSS;
+	self.touch = obj_push;
+	self.think = SpiderLatchRecover;
+	thinktime self : 0.05;
+	return TRUE;
+}
+
 void SpiderMelee(void) [++ $sbite1..$sbite10]
 {
 float holding;
@@ -1828,7 +1992,11 @@ float holding;
 				return;
 		}
 		else
+		{
 			ai_melee();
+			if (SpiderLeaveHead())
+				return;
+		}
 	}
 	if(self.frame == $sbite6)
 	{
