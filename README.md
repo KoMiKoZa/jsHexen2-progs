@@ -218,6 +218,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `39572ca` | 2026-12-18 | Spider landings | **[JSH2 REDESIGN]** With Spider Climbing and Advanced Monster Movement on and a matching engine, spiders can also recover from a jump made mid-chase. On a slope, they wait for firm footing before trying to climb. |
 | `8f28356` | 2026-12-18 | Missed spider jumps | **[JSH2 REDESIGN]** A spider that jumped from a climb and missed your ledge could pace below it. With Spider Climbing and Advanced Monster Movement on and a matching engine, it can try one climb toward the spot it saw at takeoff. |
 | `575fb8e` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could lose the route to a higher floor after climbing onto an obstacle. With Spider Climbing and Advanced Monster Movement on and a matching engine, they can continue from an intermediate ledge toward the last place they saw you. |
 | `8171f90` | 2026-12-18 | Scaled angel statues | Small spiders could pass through the base of the angel in Blackmarsh. The collision boxes now fit the enlarged angel there and the four smaller angels in The Catacombs more closely. The statues stay in place. Older saves keep a statue's original box if the new one would trap a player or monster. |
