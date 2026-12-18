@@ -615,7 +615,7 @@ entity() SelectSpawnPoint =
 		// below (the runaway counter then killed the server). With at least one spot
 		// it always exits (its spot==lastspawn return), so skip it only when there are
 		// none and fall through to the info_player_start search below. (A wrap counter
-		// here also tripped on maps WITH spots, via the random skip - Papa.)
+		// here also tripped on maps WITH spots, via the random skip.)
 		if (find(world, classname, "info_player_deathmatch"))
 		while (1)
 		{
