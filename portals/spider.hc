@@ -261,12 +261,21 @@ vector start;
 
 float spider_prey (void);
 
+// [2026-12-18] Komi - A ledge can hide the player during a fall. Keep only a recent sighting belonging to this chase.
+float SpiderRecall ()
+{
+	return self.path_last == self.enemy && self.enemy.classname == "player" && self.enemy.health > 0 &&
+		(self.enemy.flags2 & FL_ALIVE) && !(self.enemy.artifact_active & ARTFLAG_STONED) && !hidden_player(self.enemy) &&
+		self.search_time > 0 && self.search_time + 1 > time && self.monster_last_seen != '0 0 0' &&
+		cvar("jsp_spiderclimbing") && cvar("pr_spidercrossing") && cvar("pr_monstermovement");
+}
+
 // [2026-12-17] Komi - Once the player disappears, drop away from the surface without steering toward their hidden position.
 void spider_release (float pounce)
 {
 vector delta;
 float flight;
-	if (!pounce && !spider_prey())
+	if (!pounce && !spider_prey() && !SpiderRecall())
 		self.goalentity = self.enemy = world;
 	spider_detach();
 	self.spiderActiveCount = -1;
@@ -1152,7 +1161,13 @@ float seen, reach;
 			spider_release(TRUE);
 			return;
 		}
-		if (vlen(self.enemy.origin - self.monster_last_seen) > 96)
+		// [2026-12-18] Komi - Finish a supported climb when the player moves, then resume pursuit from the new floor.
+		if (self.monster_stage != -5)
+		{
+			self.monster_last_seen = self.enemy.origin;
+			self.search_time = time + 5;
+		}
+		else if (vlen(self.enemy.origin - self.monster_last_seen) > 96)
 		{
 			spider_release(FALSE);
 			return;
@@ -1312,6 +1327,11 @@ float moved;
 		}
 		return;
 	}
+	if (self.movedir_z == 1)
+	{
+		self.monster_duration = 0;
+		return;
+	}
 	// [2026-12-18] Komi - Test the actual height of the foothold before attaching, so a change of floor cannot lift the spider.
 	self.pos2_z = self.origin_z;
 	if (vlen(self.velocity) > 1 || !SpiderClear(self.origin, self.pos2))
@@ -1337,11 +1357,18 @@ vector walking;
 	jump = self.jump_flag <= time;
 	if (remembered)
 		jump = 3;
-	// [2026-12-18] Komi - A failed approach costs extra on the next search only, so a clear alternative can win.
-	if (retry)
-		along = spider_path(jump, self.speed, destination, '0 0 -1', self.pos2);
-	else
-		along = spider_path(jump, self.speed, destination, '0 0 1', '0 0 0');
+	// [2026-12-18] Komi - A canopy can require a climb away from the player followed by a jump from a nearby ledge.
+	along = '0 0 0';
+	if (jump == 1 && (destination_z - self.origin_z > 96 || vhlen(destination - self.origin) > 256) && cvar("pr_spiderfoothold"))
+		along = spider_path(12, self.speed, destination, '0 0 0', '0 0 0');
+	if (along == '0 0 0')
+	{
+		// [2026-12-18] Komi - A failed approach costs extra on the next search only, so a clear alternative can win.
+		if (retry)
+			along = spider_path(jump, self.speed, destination, '0 0 -1', self.pos2);
+		else
+			along = spider_path(jump, self.speed, destination, '0 0 1', '0 0 0');
+	}
 	if (along == '0 0 0')
 		return FALSE;
 	next = trace_endpos;
@@ -1446,6 +1473,37 @@ vector along, next, normal;
 	SpiderSurfaceGrip(next, normal, along);
 }
 
+// [2026-12-18] Komi - Walk sideways with the normal body before testing the larger climbing hull again at the edge.
+void SpiderSideStep () [++ $swalk1..$swalk16]
+{
+vector delta;
+float stride;
+	self.think = SpiderRun;
+	thinktime self : SPIDER_FRAME_TIME;
+	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderfoothold") || self.monster_stage != -6 ||
+		self.path_last != self.enemy || self.enemy != self.goalentity || !spider_prey() ||
+		self.teleport_time > time || time > self.monster_duration || !(self.flags & FL_ONGROUND) ||
+		self.flags & FL_PARTIALGROUND || vlen(self.velocity) > 1 || self.waterlevel > 0)
+		return;
+	delta = self.pos2 - self.origin;
+	if (fabs(delta_z) > 1 || vlen(delta) > 25)
+		return;
+	delta_z = 0;
+	stride = vlen(delta);
+	if (stride <= 1)
+	{
+		self.think = SpiderRimWalk;
+		return;
+	}
+	if (stride > self.speed)
+		stride = self.speed;
+	self.ideal_yaw = vectoyaw(delta);
+	ChangeYaw();
+	self.think = SpiderSideStep;
+	if (!walkmove(self.ideal_yaw, stride, FALSE) && self.think == SpiderSideStep)
+		self.think = SpiderRun;
+}
+
 float SpiderTrySurface (float mode)
 {
 vector along, next, normal, walking;
@@ -1461,6 +1519,8 @@ float cost;
 		return FALSE;
 	next = trace_endpos;
 	normal = trace_plane_normal;
+	if (mode == 13)
+		mode = 11;
 	if (mode == 11 && normal_z == 1 && cvar("pr_monstermovement"))
 	{
 		cost = trace_plane_dist;
@@ -1485,6 +1545,8 @@ float cost;
 			self.path_last = self.enemy;
 		}
 		self.think = SpiderRimWalk;
+		if (vlen(self.origin - next) > 1)
+			self.think = SpiderSideStep;
 	}
 	else
 	{
@@ -1549,6 +1611,27 @@ float route, retry, gap;
 		self.monster_duration = time + 0.2;
 		return SpiderSurfacePlan(retry, face, TRUE, FALSE) > 0;
 	}
+	// [2026-12-18] Komi - Search the fixed end of an exhausted trail once, even if the player has since left that ledge.
+	if (self.path_last == self.enemy && self.search_time > 0 && self.search_time + 15 > time &&
+		!(self.flags & FL_PARTIALGROUND) && (self.monster_last_seen_z - self.origin_z >= 32 ||
+		self.wallspot_z - self.origin_z >= 60) && cvar("pr_spidercrossing") && cvar("pr_monstermovement") && !spider_prey())
+	{
+		if (self.enemy.health <= 0 || !(self.enemy.flags2 & FL_ALIVE) ||
+			hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED))
+			return FALSE;
+		if (SpiderRecall())
+			face = self.monster_last_seen;
+		else if (self.wallspot == self.lastwaypointspot && self.wallspot != '0 0 0')
+			face = self.wallspot - '0 0 28';
+		else
+			return FALSE;
+		if (face_z - self.origin_z >= 32 && SpiderClimbRange(vhlen(face - self.origin)))
+		{
+			self.path_last = world;
+			return SpiderSurfacePlan(FALSE, face, TRUE, TRUE) > 0;
+		}
+		return FALSE;
+	}
 	if (self.origin_z - self.enemy.origin_z > 18)
 	{
 		delta = self.enemy.origin - self.origin;
@@ -1572,7 +1655,11 @@ float route, retry, gap;
 				return FALSE;
 			self.monster_check = time + 0.6;
 			if (gap)
+			{
+				if (cvar("pr_spiderfoothold"))
+					return SpiderTrySurface(13);
 				return SpiderTrySurface(11);
+			}
 			return SpiderTrySurface(9);
 		}
 		return FALSE;
@@ -2029,7 +2116,10 @@ void SpiderJumpOffWall(void) [++ $sjump1..$sjump11]
 	}
 	// [2026-12-17] Komi - During a climbing spider's fall, stop tracking a player who hides, dies or leaves the server.
 	if (self.spiderActiveCount < 0 && !spider_prey())
-		self.goalentity = self.enemy = world;
+	{
+		if (!SpiderRecall())
+			self.goalentity = self.enemy = world;
+	}
 	else
 		ai_face();
 
@@ -2053,6 +2143,15 @@ void SpiderJumpOffWall(void) [++ $sjump1..$sjump11]
 				{
 					ai_lost_enemy();
 					return;
+				}
+				if (SpiderRecall())
+				{
+					if (!spider_prey())
+					{
+						self.think = SpiderRun;
+						self.monster_duration = 0;
+						return;
+					}
 				}
 			}
 			self.frame=$sattak7;
@@ -2208,6 +2307,14 @@ float following;
 		spider_crawl();
 		return;
 	}
+	// [2026-12-18] Komi - A hit can interrupt landing recovery and leave a grounded runner in toss physics, unable to start a climb.
+	if (self.movetype == MOVETYPE_TOSS && (self.flags & FL_ONGROUND) && !(self.flags & FL_FLY) &&
+		self.owner == world && self.controller == world && self.touch == obj_push && vlen(self.velocity) <= 1 &&
+		self.health > 0 && cvar("jsp_spiderclimbing"))
+	{
+		self.movetype = MOVETYPE_STEP;
+		self.angles_x = self.angles_z = 0;
+	}
 	following = SpiderWalkingRoute();
 	if (!following)
 	{
@@ -2264,6 +2371,16 @@ float following;
 
 void SpiderStand(void) [++ $swait1..$swait25]
 {
+	// [2026-12-18] Komi - Look back toward the last sighting after a fall before idling with the ledge behind us.
+	if (self.enemy == world && self.goalentity == world && self.path_last.classname == "player" &&
+		self.spiderGoPause == 35 && self.yaw_speed > 0 && self.monster_last_seen != '0 0 0' && self.search_time > 0 &&
+		self.controller == world && cvar("jsp_spiderclimbing") && cvar("pr_monstermovement"))
+	{
+		self.ideal_yaw = vectoyaw(self.monster_last_seen - self.origin);
+		ChangeYaw();
+		if (fabs(self.angles_y - self.ideal_yaw) < 1)
+			self.path_last = world;
+	}
 	if(random()<0.5)
 		ai_stand();
 }
