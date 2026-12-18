@@ -58,8 +58,9 @@ ledge while you stood below. **Advanced Monster Movement** changes how they chas
   leave them stuck.
 - **Spiders.** If one lands on another, it can step off when there is room. Spiders
   can follow a detour and move into bite range before attacking. With Spider Climbing
-  on, they can also climb toward your last known position. If the trail breaks,
-  a spider can use a recorded spot above it for up to three seconds to find a climb.
+  on, they can also climb toward your last known position. When a trail breaks,
+  a spider can follow its last waypoint for up to three seconds. If the trail
+  ends below a ledge, the spider can try one more climb toward a recorded sighting.
 - **Flight.** Imps approach more steadily and settle into a hover. Fallen angels steer
   toward the spot they chose for an attack. Both can adjust their height or go around
   nearby obstacles. They can still get boxed in.
@@ -218,6 +219,8 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `c44c96e` | 2026-12-18 | Spider sightings | **[JSH2 REDESIGN]** With Spider Climbing and Advanced Monster Movement on, a spider that sees you again on foot updates its climbing destination. It could previously head back to an old ledge. |
+| `cdd1a68` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on, spiders can finish a climb when you move and resume climbing after a fall. With a matching engine, they can step around a blocked edge or climb a nearby ledge to jump onto a tree crown. With Advanced Monster Movement also on, they can search the last place they saw you after losing sight. |
 | `39572ca` | 2026-12-18 | Spider landings | **[JSH2 REDESIGN]** With Spider Climbing and Advanced Monster Movement on and a matching engine, spiders can also recover from a jump made mid-chase. On a slope, they wait for firm footing before trying to climb. |
 | `8f28356` | 2026-12-18 | Missed spider jumps | **[JSH2 REDESIGN]** A spider that jumped from a climb and missed your ledge could pace below it. With Spider Climbing and Advanced Monster Movement on and a matching engine, it can try one climb toward the spot it saw at takeoff. |
 | `575fb8e` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could lose the route to a higher floor after climbing onto an obstacle. With Spider Climbing and Advanced Monster Movement on and a matching engine, they can continue from an intermediate ledge toward the last place they saw you. |
