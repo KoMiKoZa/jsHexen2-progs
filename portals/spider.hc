@@ -1166,6 +1166,8 @@ float seen, reach;
 		{
 			self.monster_last_seen = self.enemy.origin;
 			self.search_time = time + 5;
+			if (self.mintel && self.path_last == self.enemy && cvar("pr_monstermovement"))
+				self.wallspot = (self.enemy.absmin + self.enemy.absmax) * 0.5;
 		}
 		else if (vlen(self.enemy.origin - self.monster_last_seen) > 96)
 		{
@@ -1619,10 +1621,11 @@ float route, retry, gap;
 		if (self.enemy.health <= 0 || !(self.enemy.flags2 & FL_ALIVE) ||
 			hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED))
 			return FALSE;
-		if (SpiderRecall())
-			face = self.monster_last_seen;
-		else if (self.wallspot == self.lastwaypointspot && self.wallspot != '0 0 0')
+		// [2026-12-18] Komi - An older save can have a newer completed trail than the spider's own climbing memory.
+		if (self.wallspot == self.lastwaypointspot && self.wallspot != '0 0 0')
 			face = self.wallspot - '0 0 28';
+		else if (SpiderRecall())
+			face = self.monster_last_seen;
 		else
 			return FALSE;
 		if (face_z - self.origin_z >= 32 && SpiderClimbRange(vhlen(face - self.origin)))

@@ -944,6 +944,10 @@ entity previous_enemy;
 	if (enemy_vis)
 	{
 		self.search_time = time + 5;
+		// [2026-12-18] Komi - A fresh sighting on foot must replace the old climbing destination as well as its timer.
+		if (self.model == "models/spider.mdl" && self.path_last == self.enemy && self.enemy.classname == "player" &&
+			cvar("jsp_spiderclimbing") && cvar("pr_monstermovement"))
+			self.monster_last_seen = self.enemy.origin;
 		if(self.mintel)
 		{
 			self.goalentity=self.enemy;
