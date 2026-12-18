@@ -1070,12 +1070,15 @@ vector feet;
 
 void SpiderSurfaceSettle () [++ $swalk1..$swalk16]
 {
+float crossed;
 	SpiderSurfaceTurn('0 0 1', self.pos1);
 	thinktime self : SPIDER_FRAME_TIME;
 	if (self.angles_x || self.angles_z)
 		return;
 	self.think = SpiderRun;
-	if (self.monster_stage != -6)
+	// [2026-12-18] Komi - An intermediate ledge can still hide the upper floor after the spider has climbed past an obstacle.
+	crossed = self.monster_stage == -6;
+	if (!crossed && self.monster_stage != -7)
 		return;
 	// [2026-12-18] Komi - Resume once from the actual landing, keeping the original destination while the next wall hides the player.
 	self.monster_stage = 0;
@@ -1085,9 +1088,14 @@ void SpiderSurfaceSettle () [++ $swalk1..$swalk16]
 		return;
 	if (self.goalentity != self.enemy && !PursuitWaypoint())
 		return;
-	if (spider_prey())
+	if (!crossed)
+	{
+		if (!cvar("pr_monstermovement") || spider_prey())
+			return;
+	}
+	else if (spider_prey())
 		self.monster_last_seen = self.enemy.origin;
-	SpiderSurfacePlan(FALSE, self.monster_last_seen, TRUE, TRUE);
+	SpiderSurfacePlan(FALSE, self.monster_last_seen, TRUE, crossed);
 }
 
 // [2026-12-18] Komi - Keep following the surface out of sight without asking the engine for a pounce at the player's current position.
@@ -1179,7 +1187,9 @@ float seen, reach;
 		SpiderSurfaceTurn(normal, along);
 		self.spiderActiveCount = 0;
 		self.think = SpiderSurfaceSettle;
-		if (self.monster_stage != -6)
+		if (!self.monster_stage && self.path_last == self.enemy && self.monster_last_seen_z - next_z >= 32)
+			self.monster_stage = -7;
+		else if (self.monster_stage != -6)
 			self.monster_stage = 0;
 		self.monster_duration = 0;
 		self.monster_check = 0;
