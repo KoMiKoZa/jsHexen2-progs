@@ -1613,8 +1613,6 @@ void impmonster_start ()
 	thinktime self : random(0.5);
 
 	self.think = impmonster_start_go;
-	// [2026-12-19] No total_monsters here: init_imp counts every imp before it calls this,
-	// so an imp that started awake counted twice and the map never reached its full kill count.
 }
 
 void init_imp (float which_skin)
@@ -1759,7 +1757,9 @@ void init_imp (float which_skin)
 		self.max_health=self.health;
 	self.init_exp_val = self.experience_value;
 
-	total_monsters += 1;
+	// [2026-12-19] Komi - Count imps once here, including those that can wake. Permanent gargoyles are scenery.
+	if (self.wait != -1 || !(self.spawnflags & SF_IMP_DORMANT))
+		total_monsters += 1;
 	if(self.enemy)
 		self.th_run();
 	else if(self.wait!=-1)
