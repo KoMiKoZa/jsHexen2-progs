@@ -1613,7 +1613,8 @@ void impmonster_start ()
 	thinktime self : random(0.5);
 
 	self.think = impmonster_start_go;
-	total_monsters = total_monsters + 1;
+	// [2026-12-19] No total_monsters here: init_imp counts every imp before it calls this,
+	// so an imp that started awake counted twice and the map never reached its full kill count.
 }
 
 void init_imp (float which_skin)
