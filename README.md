@@ -19,8 +19,8 @@ changes are optional redesigns, described below.
 ## Redesigns and jsHexen2
 
 In jsHexen2, a few mechanics have optional redesigns, marked **[JSH2 REDESIGN]** in the
-changelog. Enhanced physics, Spider Climbing and Spider Latch start off. The other thirteen switches start on. Your saved settings
-take precedence. With a switch off, or on another engine, that mechanic plays as in Raven's
+changelog. All 16 gameplay switches start on. Your saved settings take precedence.
+With a switch off, or on another engine, that mechanic plays as in Raven's
 game apart from the bug fixes in the same code, which stay on either way. Where a fix changes
 the original behavior with a switch off, its changelog row says so.
 
@@ -35,8 +35,8 @@ the original behavior with a switch off, its changelog row says so.
 | `jsp_monsterdetection` | [Advanced Detection](#detection-and-breakable-cover) helps monsters notice exposed players sooner. |
 | `jsp_monstercover` | [Monsters Destroy Cover](#detection-and-breakable-cover) lets archers shoot at breakable cover on the third and fourth difficulties with Advanced Monster Movement on. |
 | `jsp_monsterdamage` | [Monster Breakable Damage](#detection-and-breakable-cover) increases monster damage to breakable scenery and lets charging golems smash through obstacles. |
-| `jsp_spiderlatch` | **Spider Latch** starts off and works independently of Spider Climbing. Small spiders can grab your face with a leap or by landing on your head. They use their normal bite attacks for up to three seconds. You can move and use artifacts, but firing stops. A Disc of Repulsion works before and during the grab. Teleporting, becoming invincible, activating flight, submerging your head, touching damaging flames or lava, or landing hard can also free you. In co-op a teammate can kill the spider. |
-| `jsp_spiderclimbing` | **Spider Climbing** starts off. Spiders waiting on a flat wall or ceiling can crawl toward you along that surface before they jump. When spiders spot you above them, they compare nearby routes. These checks can use extra CPU time. With a matching engine and Advanced Monster Movement on, spiders chasing the same target weigh travel time and crowding when choosing between walking, jumping and climbing. With a matching engine they can climb stationary solid objects, turn corners, crawl under ledges and leap to higher ground. They follow collision surfaces, so some models and irregular shapes are out of reach. Older engines keep the straight climb to a flat ledge. Spiders can still use stairs or ramps. With the latest engine they can crawl down to a dry landing, cross a gentle slope to reach another wall, or turn and leap at you from a wall or ceiling. Spider Latch lets small spiders try to grab your face from these surfaces too. Triggered ambushes keep their scripted launch. |
+| `jsp_spiderlatch` | **Spider Latch** works independently of Spider Climbing. Small spiders can grab your face with a leap or by landing on your head. They use their normal bite attacks for up to three seconds. You can move and use artifacts, but firing stops. A Disc of Repulsion works before and during the grab. Teleporting, becoming invincible, activating flight, submerging your head, touching damaging flames or lava, or landing hard can also free you. In co-op a teammate can kill the spider. |
+| `jsp_spiderclimbing` | **Spider Climbing** lets spiders waiting on a flat wall or ceiling crawl toward you along that surface before they jump. When spiders spot you above them, they compare nearby routes. These checks can use extra CPU time. With a matching engine and Advanced Monster Movement on, spiders chasing the same target weigh travel time and crowding when choosing between walking, jumping and climbing. With a matching engine they can climb stationary solid objects, turn corners, crawl under ledges and leap to higher ground. They follow collision surfaces, so some models and irregular shapes are out of reach. Older engines keep the straight climb to a flat ledge. Spiders can still use stairs or ramps. With the latest engine they can crawl down to a dry landing, cross a gentle slope to reach another wall, or turn and leap at you from a wall or ceiling. Spider Latch lets small spiders try to grab your face from these surfaces too. Triggered ambushes keep their scripted launch. |
 | `jsp_swimstrokes` | Swimming through deep water or slime plays stroke sounds even without pressing Jump. Each stroke has time to finish. |
 | `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
 | `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
@@ -44,13 +44,13 @@ the original behavior with a switch off, its changelog row says so.
 
 ### Enhanced physics
 
-The host can turn on **Options > Gameplay > Objects > Enhanced physics** (`sv_enhancedphysics 1`)
-in a supporting engine. Assassin grenades, gibs, golem fragments and loose pieces of
+In a supporting engine, **Options > Gameplay > Objects > Enhanced physics** is on by default.
+The host can turn it off with `sv_enhancedphysics 0`. Assassin grenades, gibs, golem fragments and loose pieces of
 breakable objects lose speed and spin on impact with the world. They can slide to a stop
 or slip downhill. Ice, metal and glass slide farther than stone or flesh under the same conditions.
 The throw and fuse stay the same, but a grenade can explode closer to you.
 
-This setting starts off. It leaves player movement, scripted traps and multiplayer
+This setting leaves player movement, scripted traps and multiplayer
 chunk effects unchanged. Older engines ignore the object markings.
 
 ### Advanced Monster Movement
@@ -230,7 +230,8 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
-| `8b77cdc` | 2026-12-19 | Enhanced physics | **[JSH2 REDESIGN]** Grenades could carry much of their speed up a ramp. With [Enhanced physics](#enhanced-physics) enabled by the host, grenades and loose debris lose speed and spin on contact with terrain. The setting is off by default and requires a supporting engine. |
+| `25f3315` | 2026-12-19 | Spider defaults | **[JSH2 REDESIGN]** Spider Climbing and Spider Latch now start on. You can turn either off independently under Options > jsHexen2 Progs. Saved settings take precedence. |
+| `8b77cdc` | 2026-12-19 | Enhanced physics | **[JSH2 REDESIGN]** Grenades could carry much of their speed up a ramp. With [Enhanced physics](#enhanced-physics) enabled by the host, grenades and loose debris lose speed and spin on contact with terrain. A supporting engine enables this by default. Set `sv_enhancedphysics 0` for the original response. |
 | `a9437c7` | 2026-12-18 | Wall and ceiling attacks | **[JSH2 REDESIGN]** With Spider Climbing on and a matching engine, spiders can turn toward you on a wall or ceiling and jump at you before reaching an edge. With Spider Latch on, small spiders can also aim for your face. They wind up before jumping, so you can dodge or repel them. |
 | `c44c96e` | 2026-12-18 | Spider sightings | **[JSH2 REDESIGN]** With Spider Climbing and Advanced Monster Movement on, a spider that sees you again on foot updates its climbing destination. It could previously head back to an old ledge. |
 | `cdd1a68` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on, spiders can finish a climb when you move and resume climbing after a fall. With a matching engine, they can step around a blocked edge or climb a nearby ledge to jump onto a tree crown. With Advanced Monster Movement also on, they can search the last place they saw you after losing sight. |
