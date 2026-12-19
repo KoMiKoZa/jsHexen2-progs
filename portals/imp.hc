@@ -1757,8 +1757,8 @@ void init_imp (float which_skin)
 		self.max_health=self.health;
 	self.init_exp_val = self.experience_value;
 
-	// [2026-12-19] Komi - Count imps once here, including those that can wake. Permanent gargoyles are scenery.
-	if (self.wait != -1 || !(self.spawnflags & SF_IMP_DORMANT))
+	// [2026-12-19] Komi - Count imps that can wake, excluding permanent gargoyles and temporary allies.
+	if (!IsSummonedImp(self) && (self.wait != -1 || !(self.spawnflags & SF_IMP_DORMANT)))
 		total_monsters += 1;
 	if(self.enemy)
 		self.th_run();
