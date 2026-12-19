@@ -19,7 +19,7 @@ changes are optional redesigns, described below.
 ## Redesigns and jsHexen2
 
 In jsHexen2, a few mechanics have optional redesigns, marked **[JSH2 REDESIGN]** in the
-changelog. Spider Climbing and Spider Latch start off. The other thirteen switches start on. Your saved settings
+changelog. Enhanced physics, Spider Climbing and Spider Latch start off. The other thirteen switches start on. Your saved settings
 take precedence. With a switch off, or on another engine, that mechanic plays as in Raven's
 game apart from the bug fixes in the same code, which stay on either way. Where a fix changes
 the original behavior with a switch off, its changelog row says so.
@@ -41,6 +41,17 @@ the original behavior with a switch off, its changelog row says so.
 | `jsp_tempestcharge` | Hold fire for about half a second to launch the Tempest Staff's first ball. Releasing early cancels the charge without spending mana. The staff hums as it charges and stays open between shots. This setting leaves tomed lightning unchanged. |
 | `jsp_tornado` | Smart Tornado Targeting makes the tomed Meteor Staff's tornado favor visible living targets over movable objects. It ignores fixed scenery when choosing a target. |
 | `jsp_torchblaze` | The torch casts a larger light until the warning sound marks its last seven seconds. You can refresh it in the final five seconds. |
+
+### Enhanced physics
+
+The host can turn on **Options > Gameplay > Objects > Enhanced physics** (`sv_enhancedphysics 1`)
+in a supporting engine. Assassin grenades, gibs, golem fragments and loose pieces of
+breakable objects lose speed and spin on impact with the world. They can slide to a stop
+or slip downhill. Ice, metal and glass slide farther than stone or flesh under the same conditions.
+The throw and fuse stay the same, but a grenade can explode closer to you.
+
+This setting starts off. It leaves player movement, scripted traps and multiplayer
+chunk effects unchanged. Older engines ignore the object markings.
 
 ### Advanced Monster Movement
 
@@ -101,7 +112,7 @@ golems leave explosive barrels out of their new targeting rules. Stray shots can
 
 ### Engine support
 
-Each switch has a `jsp_*` console variable and a marker function of the same name.
+Each switch on the jsHexen2 Progs page has a `jsp_*` console variable and a marker function of the same name.
 The marker adds the switch to Options > jsHexen2 Progs. The markers for `jsp_loosedrops`, `jsp_tempestcharge` and `jsp_torchblaze`
 are empty, and the engine supplies their labels and tooltips. The other markers return their own.
 
@@ -215,10 +226,11 @@ such local with its warning F306; on this source it lists none.
 One row per change. `git show <hash>` shows exactly what changed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 91 game fixes, 9 Raven HCC fixes, 15 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 91 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `8b77cdc` | 2026-12-19 | Enhanced physics | **[JSH2 REDESIGN]** Grenades could carry much of their speed up a ramp. With [Enhanced physics](#enhanced-physics) enabled by the host, grenades and loose debris lose speed and spin on contact with terrain. The setting is off by default and requires a supporting engine. |
 | `a9437c7` | 2026-12-18 | Wall and ceiling attacks | **[JSH2 REDESIGN]** With Spider Climbing on and a matching engine, spiders can turn toward you on a wall or ceiling and jump at you before reaching an edge. With Spider Latch on, small spiders can also aim for your face. They wind up before jumping, so you can dodge or repel them. |
 | `c44c96e` | 2026-12-18 | Spider sightings | **[JSH2 REDESIGN]** With Spider Climbing and Advanced Monster Movement on, a spider that sees you again on foot updates its climbing destination. It could previously head back to an old ledge. |
 | `cdd1a68` | 2026-12-18 | Spider pursuit | **[JSH2 REDESIGN]** With Spider Climbing on, spiders can finish a climb when you move and resume climbing after a fall. With a matching engine, they can step around a blocked edge or climb a nearby ledge to jump onto a tree crown. With Advanced Monster Movement also on, they can search the last place they saw you after losing sight. |
