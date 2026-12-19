@@ -229,7 +229,7 @@ float r;
 // [2026-12-17] Komi - [JSH2 REDESIGN] Let spiders climb to a ledge or close in along an ambush perch.
 string jsp_spiderclimbing (void)
 {
-	return "Spider Climbing|Spiders can climb up and down walls and solid objects, crawl along ceilings and pounce from above. Checking routes can use extra CPU time.|off";
+	return "Spider Climbing|Spiders can climb up and down walls and solid objects, crawl along ceilings and pounce from above. Checking routes can use extra CPU time.";
 }
 
 // [2026-12-17] Komi - The model's feet rest on the surface, but the crouch hull needs a clear 32 by 32 by 28 space to launch.
@@ -313,7 +313,7 @@ float spider_prey (void)
 // [2026-12-17] Komi - [JSH2 REDESIGN] Small spiders can make a short, dodgeable leap at the player's face.
 string jsp_spiderlatch (void)
 {
-	return "Spider Latch|Small spiders can leap at your face or land on your head and grab on for up to three seconds. Use a Disc, teleport, dive underwater or land hard to escape.|off";
+	return "Spider Latch|Small spiders can leap at your face or land on your head and grab on for up to three seconds. Use a Disc, teleport, dive underwater or land hard to escape.";
 }
 
 
