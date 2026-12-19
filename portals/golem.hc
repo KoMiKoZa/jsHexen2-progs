@@ -1431,6 +1431,10 @@ void GolemChunkPlace(string gibname, vector pos, vector vel)
 	new.velocity = vel;
 	new.movetype = MOVETYPE_BOUNCE;
 	new.solid = SOLID_NOT;
+	if (self.classname == "monster_golem_stone")
+		jsh2_object_physics_v1(new, 1.4);
+	else
+		jsh2_object_physics_v1(new, 0.6);
 	new.angles = self.angles;
 
 	if (gibname != "models/golegs.mdl")

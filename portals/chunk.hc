@@ -3,6 +3,12 @@
  */
 void ThrowSolidHead (float dm);
 
+// [2026-12-19] Komi - A negative friction value opts loose objects into Enhanced Physics without adding a save field.
+void jsh2_object_physics_v1(entity obj, float resistance)
+{
+	obj.friction = 0 - resistance;
+}
+
 void blood_splatter()
 {
 	SpawnPuff(self.origin,normalize(self.velocity)*-20,10,self);
@@ -146,6 +152,10 @@ entity chunk;
 //		chunk.skin=1;
 		chunk.movetype = MOVETYPE_BOUNCE;
 		chunk.solid = SOLID_NOT;
+		if(loser.frozen>0)
+			jsh2_object_physics_v1(chunk, 0.6);
+		else
+			jsh2_object_physics_v1(chunk, 1.4);
 		chunk.think = ChunkRemove;
 		if(dir=='0 0 0')
 		{
@@ -239,6 +249,13 @@ void CreateModelChunks (vector space,float scalemod, float numChunks)
 		space_z = space_z * random();
 		setorigin (chunk, self.absmin + space);
 		chunk.solid = SOLID_NOT;
+		if(self.thingtype==THINGTYPE_ICE || self.thingtype==THINGTYPE_METAL ||
+			self.thingtype==THINGTYPE_GLASS || self.thingtype==THINGTYPE_REDGLASS || self.thingtype==THINGTYPE_CLEARGLASS)
+			jsh2_object_physics_v1(chunk, 0.6);
+		else if(self.thingtype==THINGTYPE_BROWNSTONE || self.thingtype==THINGTYPE_GREYSTONE || self.thingtype==THINGTYPE_FLESH)
+			jsh2_object_physics_v1(chunk, 1.4);
+		else
+			jsh2_object_physics_v1(chunk, 1);
 	}
 
 	final = random();

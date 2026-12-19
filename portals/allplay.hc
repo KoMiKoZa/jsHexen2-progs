@@ -277,6 +277,7 @@ entity new;
 	new.velocity = VelocityForDamage (dm);
 	new.movetype = MOVETYPE_BOUNCE;
 	new.solid = SOLID_NOT;
+	jsh2_object_physics_v1(new, 1.4);
 	new.avelocity_x = random(600);
 	new.avelocity_y = random(600);
 	new.avelocity_z = random(600);
