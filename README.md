@@ -231,6 +231,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `4cf0b47`, `707bb73` | 2026-12-19 | Imp counts | Ports that display kill statistics could show too many monsters. Imps now count once, including stone imps that can wake up. The permanent gargoyle on `tower` no longer adds to the total. The original Hexen II campaign doesn't display these counts. (bobberb, [#9](https://github.com/KoMiKoZa/jsHexen2-progs/pull/9), [#10](https://github.com/KoMiKoZa/jsHexen2-progs/issues/10)) |
 | `25f3315` | 2026-12-19 | Spider defaults | **[JSH2 REDESIGN]** Spider Climbing and Spider Latch now start on. You can turn either off independently under Options > jsHexen2 Progs. Saved settings take precedence. |
 | `8b77cdc` | 2026-12-19 | Enhanced physics | **[JSH2 REDESIGN]** Grenades could carry much of their speed up a ramp. With [Enhanced physics](#enhanced-physics) enabled by the host, grenades and loose debris lose speed and spin on contact with terrain. A supporting engine enables this by default. Set `sv_enhancedphysics 0` for the original response. |
 | `a9437c7` | 2026-12-18 | Wall and ceiling attacks | **[JSH2 REDESIGN]** With Spider Climbing on and a matching engine, spiders can turn toward you on a wall or ceiling and jump at you before reaching an edge. With Spider Latch on, small spiders can also aim for your face. They wind up before jumping, so you can dodge or repel them. |
