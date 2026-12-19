@@ -50,8 +50,9 @@ breakable objects lose speed and spin on impact with the world. They can slide t
 or slip downhill. Ice, metal and glass slide farther than stone or flesh under the same conditions.
 The throw and fuse stay the same, but a grenade can explode closer to you.
 
-This setting leaves player movement, scripted traps and multiplayer
-chunk effects unchanged. Older engines ignore the object markings.
+With Enhanced physics on, current jsHexen2 hosts also keep stationary players from drifting
+down ordinary ramps. Players can still slide on slippery surfaces. Scripted traps and multiplayer
+chunk effects keep their original behavior. Older engines ignore the object markings.
 
 ### Advanced Monster Movement
 
