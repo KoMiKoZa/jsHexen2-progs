@@ -468,7 +468,7 @@ vector displace,step_end;
 	}
 
 	// [2026-12-14] Komi - Finish turning in place if a sideways step would cut off the clear route around a pillar.
-	if(fabs(self.angles_y-self.ideal_yaw)>1)
+	if(fabs(anglemod(self.angles_y - self.ideal_yaw + 180) - 180)>1)
 		if(!eidolon_path_clear(step_end,self.path_current.origin))
 			if(eidolon_path_clear(self.origin,self.path_current.origin))
 				return TRUE;
