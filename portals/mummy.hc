@@ -275,8 +275,11 @@ void MummyFlameFinish(void)
 {
 	vector reach;
 
+	if (!self.cnt)
+		return;
+
 	// A linked flame's box is its '-8 -8 0' '8 8 16' size grown by one unit, as the player's is.
-	if (self.cnt)
+	if (self.cnt > 0)
 		if (self.pos1_x + 9 >= other.absmin_x && self.pos1_x - 9 <= other.absmax_x)
 		if (self.pos1_y + 9 >= other.absmin_y && self.pos1_y - 9 <= other.absmax_y)
 		if (self.pos1_z + 17 >= other.absmin_z && self.pos1_z - 1 <= other.absmax_z)
@@ -323,6 +326,8 @@ void launch_mumshot ()
 	newmis.velocity = normalize(diff);
 	newmis.velocity = newmis.velocity * 400;
 	newmis.classname = "mumshot";
+	// [2026-12-20] Komi - Start at -1 so zero identifies a shot from an older save with unknown trail history.
+	newmis.cnt = -1;
 	newmis.angles = vectoangles(newmis.velocity);
 
 	newmis.touch = mumshot_gone;
