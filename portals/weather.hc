@@ -5,6 +5,7 @@
 void reset_solid_trigger ()
 {
 	self.solid=SOLID_TRIGGER;
+	setorigin (self, self.origin);
 }
 
 void dust_touch ()
@@ -38,6 +39,7 @@ vector dustpos, dustvect;
 		thisPuff += 1;
 	}
 	self.solid=SOLID_NOT;
+	setorigin (self, self.origin);
 	self.think=reset_solid_trigger;
 	thinktime self : random()*0.5 + 0.2;
 }
@@ -81,6 +83,7 @@ void rubble_touch ()
 	CreateModelChunks(self.size,1,1);
 
 	self.solid=SOLID_NOT;
+	setorigin (self, self.origin);
 	self.think=reset_solid_trigger;
 	thinktime self : random()*0.5 + 0.2;
 }

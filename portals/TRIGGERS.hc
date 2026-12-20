@@ -13,6 +13,7 @@ float COUNTER_ORDERED = 2;
 void() trigger_reactivate =
 {
 	self.solid = SOLID_TRIGGER;
+	setorigin (self, self.origin);
 };
 
 //=============================================================================
@@ -35,7 +36,11 @@ void() multi_wait =
 	{
 		self.health = self.max_health;
 		self.takedamage = DAMAGE_YES;
-		self.solid = SOLID_BBOX;
+		if (self.solid != SOLID_BBOX)
+		{
+			self.solid = SOLID_BBOX;
+			setorigin (self, self.origin);
+		}
 	}
 };
 
@@ -1430,6 +1435,7 @@ void() trigger_onlyregistered =
 void() hurt_on =
 {
 	self.solid = SOLID_TRIGGER;
+	setorigin (self, self.origin);
 	self.nextthink = -1;
 };
 
@@ -1461,6 +1467,7 @@ float damage;
 		if(self.wait)
 		{
 			self.solid = SOLID_NOT;
+			setorigin (self, self.origin);
 			self.think = hurt_on;
 			thinktime self : self.wait;
 		}
@@ -1745,6 +1752,7 @@ void() trigger_crosslevel_use =
 	self.check_ok=TRUE;
 	SUB_UseTargets();
 	self.solid = SOLID_NOT;
+	setorigin (self, self.origin);
 };
 
 void() trigger_crosslevel_touch =
@@ -2036,6 +2044,7 @@ float		amount;
 		return;
 
 	self.solid = SOLID_NOT;
+	setorigin (self, self.origin);
 	self.model = string_null;
 
 	if (coop)
@@ -2107,17 +2116,17 @@ void puzzle_piece(void)
 
 	if (self.spawnflags & 1)
 	{
+		self.solid = SOLID_NOT;
 		setsize (self, '-8 -8 -8', '8 8 16');
 		self.spawnflags(-)1;
-		self.solid = SOLID_NOT;
 		self.effects(+)EF_NODRAW;
 		self.use = puzzle_use;
 	}
 	else
 	{
+		self.solid = SOLID_BBOX;
 		setsize(self,'0 0 0','0 0 0');
 		self.hull=HULL_POINT;
-		self.solid = SOLID_BBOX;
 		self.touch = puzzle_touch;
 		if(!self.spawnflags&8)
 		{
