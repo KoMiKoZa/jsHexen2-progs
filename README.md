@@ -190,6 +190,7 @@ One row per change. `git show <hash>` shows exactly what changed.
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `4e7cbb4` | 2026-12-20 | War’s movement | War could gallop in place against a pillar in the Coliseum of War (`romeric6`). When he can’t move forward or steer around the obstacle, he now tries a step to either side. This works with Advanced Monster Movement on or off. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/12). |
 | `ef1be84` | 2026-12-20 | Damage triggers | If you saved just after a trap hurt you, reloading could leave the trap harmless even after its cooldown ended. It now deals damage again on schedule. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/11). |
 | `ef1be84` | 2026-12-20 | Eidolon’s turns | When Eidolon turned near a pillar, our movement check could mistake a fraction of a degree for almost a full turn. It now uses the shorter angle across 0° and 360°. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/11). |
 | `e980ee8`, `9a32dc1` | 2026-12-20 | Mummy flame trails | A mummy lord's missile could hit you while its trail of fire stopped short of your feet. When that happens, the last flame now lands on the floor at the point of impact. Knockback or a step back can still carry you clear. Missiles already in flight in older saves keep their original behavior until they drop another flame. Thanks to Mathuzzz for the report and [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/8) for the fix. |
