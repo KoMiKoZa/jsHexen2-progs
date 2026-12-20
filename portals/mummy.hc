@@ -195,27 +195,16 @@ void mflame_burn(void)
 }
 
 
-void SpawnMummyFlame(void)
+entity MummyFlameAt(vector spot)
 {
 	entity new;
 	float chance;
-
-	traceline(self.origin,self.origin - '0 0 600',TRUE,self);
-
-	if (trace_fraction==1)
-		return;
-
-	if(pointcontents(trace_endpos)==CONTENT_WATER)
-	{
-		remove(self);
-		return;
-	}
 
 	new = spawn();
 
 	CreateEntityNew(new,ENT_MUMMY_FIRE,"models/mumshot.mdl",SUB_Null);
 
-	setorigin(new, trace_endpos);
+	setorigin(new, spot);
 	new.owner = self.owner;
 	new.pain_finished = 0;
 	new.drawflags=MLS_ABSLIGHT;
@@ -235,6 +224,25 @@ void SpawnMummyFlame(void)
 	thinktime new : HX_FRAME_TIME;
 
 	new.touch = mflame_burn;
+	return new;
+}
+
+void SpawnMummyFlame(void)
+{
+	entity new;
+
+	traceline(self.origin,self.origin - '0 0 600',TRUE,self);
+
+	if (trace_fraction==1)
+		return;
+
+	if(pointcontents(trace_endpos)==CONTENT_WATER)
+	{
+		remove(self);
+		return;
+	}
+
+	new = MummyFlameAt(trace_endpos);
 
 	if(self.classname=="circfire")
 	{
@@ -250,12 +258,35 @@ void SpawnMummyFlame(void)
 	else
 	{
 		particle2(new.origin,'0 0 25','0 0 25',168,7,5);
+		self.pos1 = new.origin;
+		self.cnt = TRUE;
 
 //self.nextthink = time + .04;
 		thinktime self : .04;
 
 		self.think = SpawnMummyFlame;
 	}
+}
+
+// [2026-12-19] The missile stops at the player's edge, up to one trail interval past the last flame,
+// so that flame can fall short. Only then add one on the floor at the impact point, where knockback
+// or a step back still clears it, and leave shots whose trail already reaches the player alone.
+void MummyFlameFinish(void)
+{
+	vector reach;
+
+	// A linked flame's box is its '-8 -8 0' '8 8 16' size grown by one unit, as the player's is.
+	if (self.cnt)
+		if (self.pos1_x + 9 >= other.absmin_x && self.pos1_x - 9 <= other.absmax_x)
+		if (self.pos1_y + 9 >= other.absmin_y && self.pos1_y - 9 <= other.absmax_y)
+		if (self.pos1_z + 17 >= other.absmin_z && self.pos1_z - 1 <= other.absmax_z)
+			return;
+
+	reach = self.origin;
+	reach_z = other.origin_z - 16;
+	traceline(self.origin, reach, TRUE, self);
+	if (!trace_startsolid && trace_fraction < 1 && pointcontents(trace_endpos) != CONTENT_WATER)
+		MummyFlameAt(trace_endpos);
 }
 
 void mumshot_gone(void)
@@ -265,6 +296,8 @@ void mumshot_gone(void)
 	if (other.health)
 	{
 		damg = 15 + random() * 10;
+		if (other.classname == "player")
+			MummyFlameFinish();
 		T_Damage (other, self, self.owner, damg);
 	}
 
