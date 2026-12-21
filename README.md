@@ -27,7 +27,7 @@ the original behavior with a switch off, its changelog row says so.
 | Switch | What it covers |
 |---|---|
 | `jsp_baglist` | Aiming at a backpack within reach lists what's inside. |
-| `jsp_golembox` | Iron golems use the player's collision hull to get through tighter doorways and corridors. Parts of the model may overlap walls or ceilings. |
+| `jsp_golembox` | Iron golems use a 64 × 64 × 80 movement box with a matching engine. Off restores Raven’s larger hull when it fits. Stone and crystal golems use 48 × 48 × 80 either way. |
 | `jsp_hammerreturn` | The Crusader's tomed hammer can hit enemies on its way back. It won't hit the same enemy twice in a row. |
 | `jsp_levelup` | On protocol 2026, one centered message shows your class, new level, health and mana gains, and any new ability. The console keeps a copy. |
 | `jsp_loosedrops` | Monsters and containers scatter drops of up to eight items. Larger drops and players' backpacks stay intact. |
@@ -236,6 +236,7 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `b3c4ae0` | 2026-12-21 | Fitted golem movement | **[JSH2 REDESIGN]** Golems using the player hull could walk partway into walls or under low ceilings. With a matching jsHexen2+ engine, stone and crystal golems now move and check breakable cover with a 48 × 48 × 80 box. Iron golems use 64 × 64 × 80 with `jsp_golembox` on. Off restores Raven’s larger hull on the next step with enough room. A golem in tight quarters keeps the player hull until the wider box fits. Older jsHexen2+ builds keep the previous player hull workaround. |
 | `2b41f10` | 2026-12-21 | Cube of Force sounds | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, the Cube of Force could fill the console with warnings about its hum and targeting beep. The cube now skips those sounds when the engine reports that PoP is missing. It still targets and fires at enemies. |
 | `e0a9e6c` | 2026-12-21 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** Random classes in deathmatch and the Demoness hotkey in co-op could disconnect you by selecting a missing model. Without PoP, random selection now uses the four original classes. The Demoness hotkey and the debug command that shows the player’s bounding box do nothing. With PoP installed, all five classes remain available. |
 | `4a4097a` | 2026-12-21 | Ice archer growl | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, loading a level with Archer Lords could print a warning about a missing ice archer sound. The game now checks for that sound before loading it. |
