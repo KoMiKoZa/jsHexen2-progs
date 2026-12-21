@@ -164,8 +164,6 @@ void  SpawnPuff (vector org, vector vel, float damage,entity victim)
 
 	if(victim.frozen>0)
 		part_color = 406+random(8);				// Ice particles
-	else if (victim.thingtype==THINGTYPE_FLESH && victim.classname!="mummy" && victim.netname != "spider")
-		part_color = 256 + 8 * 16 + random(9);				//Blood red
 	else if ((victim.thingtype==THINGTYPE_GREYSTONE) || (victim.thingtype==THINGTYPE_BROWNSTONE))
 		part_color = 256 + 20 + random(8);			// Gray
 	else if (victim.thingtype==THINGTYPE_METAL)	
@@ -174,8 +172,11 @@ void  SpawnPuff (vector org, vector vel, float damage,entity victim)
 		part_color = 256 + (5 * 16) + random(8);			// Wood chunks
 	else if (victim.thingtype==THINGTYPE_ICE)	
 		part_color = 406+random(8);				// Ice particles
-	else if (victim.netname == "spider")	
-		part_color = 256 + 183 + random(8);		// Spider's have green blood
+	// [2026-12-21] Komi - MakeSolidCorpse replaces the spider's name, but its model still identifies the blood color.
+	else if (victim.netname == "spider" || victim.model == "models/spider.mdl")
+		part_color = 256 + 183 + random(8);
+	else if (victim.thingtype==THINGTYPE_FLESH && victim.classname!="mummy")
+		part_color = 256 + 8 * 16 + random(9);
 	else
 		part_color = 256 + (3 * 16) + 4;		// Dust Brown
 
