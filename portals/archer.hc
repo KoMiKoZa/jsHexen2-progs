@@ -828,7 +828,7 @@ void monster_archer_lord ()
 
 		precache_sound ("archer/growl2.wav");
 		precache_sound ("archer/growl3.wav");
-		precache_sound ("archer/growl4.wav");
+		precache_sound4 ("archer/growl4.wav"); // [2026-12-21] The ice archer's growl is only in Portal of Praevus.
 		precache_sound ("archer/pain2.wav");
 		precache_sound ("archer/sight2.wav");
 		precache_sound ("archer/death2.wav");
