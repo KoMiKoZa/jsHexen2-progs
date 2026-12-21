@@ -219,7 +219,7 @@ void monster_golem_iron(void)
 	setmodel(self, "models/golem_i.mdl");
 	setsize(self, '-32 -32 0', '32 32 80');
 	GolemInit();
-	// [2026-11-15] jsH2+ [JSH2 REDESIGN] jsp_golembox: the player hull, as the stone golem has (see GolemIronHull)
+	// [2026-12-21] Komi - [JSH2 REDESIGN] HULL_PLAYER lets a matching engine fit the body and keeps the previous fallback in saves.
 	if (cvar("jsp_golembox"))
 		self.hull = HULL_PLAYER;
 	if(!self.health)
@@ -422,11 +422,8 @@ void GolemStand(void) [++ $rest1..$rest22]
 	}
 }
 
-// [2026-11-15] jsH2+ [JSH2 REDESIGN] never called: the engine lists the option only when the loaded progs defines this
-string jsp_golembox (void)
-{
-	return "Iron Golem Size|Iron golems move in the player's box, so they follow you wherever their body fits. Off: Raven's box, much bigger than their body.";
-}
+// [2026-12-21] Komi - Keep the switch declaration here and new hull metadata last so saved globals retain their offsets.
+string jsp_golembox (void);
 
 //==========================================================================
 //
@@ -894,8 +891,11 @@ float GolemRushBreak (void)
 	makevectors('0 1 0' * self.angles_y);
 	rushEndPos = self.origin + v_forward * 20;
 
-	// [2026-12-17] Komi - Moving brushes offset their player hull by the trace mins, so keep the BSP sweep centered.
-	tracearea(self.origin, rushEndPos, '-16 -16 0', '16 16 80', FALSE, self);
+	// [2026-12-21] Komi - Sweep the same shoulders that stopped the charge, including the edges of a breakable brush.
+	if (cvar("pr_fittedhull"))
+		tracearea(self.origin, rushEndPos, self.mins, self.maxs, FALSE, self);
+	else
+		tracearea(self.origin, rushEndPos, '-16 -16 0', '16 16 80', FALSE, self);
 	if (trace_startsolid || trace_allsolid)
 		return FALSE;
 	obstacle = trace_ent;
@@ -903,7 +903,7 @@ float GolemRushBreak (void)
 
 	// [2026-12-17] Komi - Only box contacts count in the two wider side sweeps because their brush offsets differ from walkmove.
 	side = -8;
-	while (side <= 8)
+	while (!cvar("pr_fittedhull") && side <= 8)
 	{
 		tracearea(self.origin, rushEndPos, '-16 -24 0' + '1 0 0' * side, '16 24 80' + '1 0 0' * side, FALSE, self);
 		side += 16;
