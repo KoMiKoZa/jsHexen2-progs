@@ -233,10 +233,11 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 `pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 94 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 95 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `40ec250` | 2026-12-21 | Spider blood | Striking a dead spider now draws green blood, just as it does when the spider is alive. Previously, the corpse bled red. |
 | `aa639b6` | 2026-12-21 | Spider climbing | **[JSH2 REDESIGN]** Spiders could wait at the waterline even when a nearby wall led to dry ground. With Spider Climbing, Advanced Monster Movement and a matching engine, they keep looking for a dry landing and can spot you while they climb. They can still wait above the water if they find no exit. |
 | `b6070f2` | 2026-12-21 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could stall at a ledge or turn toward you through cover. With Spider Climbing, Advanced Monster Movement and a matching engine, they can cross several surfaces to investigate the last place they saw you. They give up if they lose the trail. They can still miss a long detour. |
 | `460e4bc` | 2026-12-21 | Spiders in water | **[JSH2 REDESIGN]** Spiders could lose you and drown when you swam up. With Spider Climbing and a matching engine, they can climb a nearby pool wall to a dry ledge or wait just above the water for a chance to pounce. They can still bite underwater and drown if they run out of air before escaping. |
