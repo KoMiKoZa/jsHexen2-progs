@@ -31,8 +31,8 @@ walkmove(angle, speed) primitive is all or nothing
 //float ArcherCheckAttack (void);
 float MedusaCheckAttack (void);
 void()SetNextWaypoint;
-void()SpiderMeleeBegin;
 void()spider_onwall_wait;
+void()SpiderWaterWait;
 float(entity targ , entity from)infront_of_ent;
 void(entity proj)mezzo_choose_roll;
 void() mezzo_run_loop;
@@ -487,7 +487,8 @@ float		r, detected;
 		if (!visibility_good(client,5))
 			return FALSE;
 
-	if(self.think!=spider_onwall_wait)
+	// [2026-12-21] Komi - A perched spider faces along the wall, so use the same sight check as a map ambush.
+	if (self.think != spider_onwall_wait && self.think != SpiderWaterWait)
 		if (r == RANGE_NEAR)
 		{
 			if (client.show_hostile < time && !infront (client))
@@ -517,7 +518,9 @@ float		r, detected;
 			return FALSE;
 		}
 		SightSound ();
-		HuntTarget ();
+		// [2026-12-21] Komi - A nearby monster can alert the spider but cannot start a ground chase while it is hanging.
+		if (self.think != SpiderWaterWait)
+			HuntTarget ();
 		return TRUE;
 	}
 
