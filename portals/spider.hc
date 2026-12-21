@@ -63,6 +63,7 @@ float ONWALL = 32;
 float SPIDER_FRAME_TIME = 0.025;
 float SPIDER_NAVIGATE = -13;
 float SPIDER_INVESTIGATE = -14;
+float SPIDER_SHORE = -15;
 
 // PRIVATE FUNCTION PROTOTYPES ---------------------------------------------
 
@@ -1133,6 +1134,16 @@ float crossed;
 	if (self.angles_x || self.angles_z)
 		return;
 	self.think = SpiderRun;
+	if (self.monster_stage == SPIDER_SHORE)
+	{
+		self.monster_stage = 0;
+		if (!spider_prey() && !SpiderRecall())
+		{
+			self.enemy = world;
+			ai_lost_enemy();
+		}
+		return;
+	}
 	// [2026-12-18] Komi - An intermediate ledge can still hide the upper floor after the spider has climbed past an obstacle.
 	crossed = self.monster_stage == -6;
 	if (!crossed && self.monster_stage != -7)
@@ -1295,17 +1306,43 @@ vector normal;
 	if (!spider_prey())
 	{
 		self.enemy = world;
-		if (!LocateTarget() || self.think != SpiderWaterWait || !spider_prey())
+		LocateTarget();
+		if (self.think != SpiderWaterWait)
 			return;
 	}
-	if (self.enemy.waterlevel < 3)
-		SpiderSurfaceAttack();
+	if (spider_prey() && self.enemy.waterlevel < 3)
+		if (SpiderSurfaceAttack())
+			return;
+	// [2026-12-21] Komi - Breathing room is a safe place to look for dry ground even after losing sight of the player.
+	if (self.monster_duration <= time && SpiderNavigation() && cvar("pr_spiderprogress"))
+	{
+		self.finaldest = self.pos2 + '0 0 256';
+		if (self.enemy == world && self.path_last.classname == "player")
+			self.enemy = self.path_last;
+		if (spider_prey())
+		{
+			self.path_last = self.enemy;
+			self.monster_last_seen = self.enemy.origin;
+			self.search_time = time + 5;
+		}
+		if (SpiderRecall())
+		{
+			if (self.monster_last_seen_z > self.pos2_z)
+				self.finaldest = self.monster_last_seen;
+		}
+		else
+			self.enemy = world;
+		self.spiderGoPause = 0 - (time + 8);
+		self.monster_stage = SPIDER_SHORE;
+		self.think = SpiderSurfaceRun;
+		thinktime self : SPIDER_FRAME_TIME;
+	}
 }
 
 void SpiderSurfaceRun () [++ $swalk1..$swalk16]
 {
 vector along, next, normal, delta;
-float seen, reach, steer, escaping;
+float seen, reach, steer, escaping, shore;
 	// [2026-12-17] Komi - Push triggers overwrite movedir, so reconstruct the attached face from the hit box before testing displacement.
 	normal = normalize(self.mins + self.maxs);
 	if (self.teleport_time > time || (vlen(self.velocity) <= 1 && vlen(spider_launch_origin(self.origin, normal) - self.pos2) > 2))
@@ -1329,7 +1366,16 @@ float seen, reach, steer, escaping;
 		return;
 	}
 	escaping = self.monster_stage == -12;
-	if (escaping)
+	shore = self.monster_stage == SPIDER_SHORE;
+	if (shore)
+	{
+		if (!SpiderNavigation() || !cvar("pr_spiderprogress") || time >= 0 - self.spiderGoPause)
+		{
+			spider_release(FALSE);
+			return;
+		}
+	}
+	else if (escaping)
 	{
 		if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderwater") || time >= 0 - self.spiderGoPause)
 		{
@@ -1361,6 +1407,20 @@ float seen, reach, steer, escaping;
 		return;
 	}
 	seen = spider_prey();
+	// [2026-12-21] Komi - A swimmer can surface while the spider is still climbing toward a dry landing.
+	if (shore && !seen && self.monster_check <= time)
+	{
+		self.monster_check = time + 0.1;
+		LocateTarget();
+		if (spider_prey())
+		{
+			seen = TRUE;
+			self.path_last = self.enemy;
+			self.monster_check = 0;
+		}
+		else if (!SpiderRecall())
+			self.enemy = world;
+	}
 	steer = cvar("pr_spidersteer");
 	if (seen && !escaping)
 	{
@@ -1394,6 +1454,23 @@ float seen, reach, steer, escaping;
 	// [2026-12-21] Komi - Reacquiring the player restores normal steering and attacks while keeping the checked hit box through the turn.
 	if (escaping)
 		along = spider_path(23, self.speed, self.pos2, self.movedir, self.pos1);
+	else if (shore)
+	{
+		along = spider_path(25, self.speed, self.finaldest, self.pos2, self.movedir);
+		if (trace_plane_dist < 0)
+		{
+			thinktime self : SPIDER_FRAME_TIME;
+			return;
+		}
+		if (along == '0 0 0')
+		{
+			self.monster_stage = -12;
+			self.monster_duration = time + 3;
+			self.think = SpiderWaterWait;
+			thinktime self : 0.1;
+			return;
+		}
+	}
 	else if (self.monster_stage == SPIDER_NAVIGATE)
 	{
 		if (!cvar("pr_spidernav"))
@@ -1465,7 +1542,7 @@ float seen, reach, steer, escaping;
 		self.think = SpiderSurfaceSettle;
 		if (!self.monster_stage && self.path_last == self.enemy && self.monster_last_seen_z - next_z >= 32)
 			self.monster_stage = -7;
-		else if (self.monster_stage != -6 && self.monster_stage != SPIDER_NAVIGATE)
+		else if (!shore && self.monster_stage != -6 && self.monster_stage != SPIDER_NAVIGATE)
 			self.monster_stage = 0;
 		self.monster_duration = 0;
 		self.monster_check = 0;

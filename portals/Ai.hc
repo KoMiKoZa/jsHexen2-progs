@@ -33,6 +33,7 @@ float MedusaCheckAttack (void);
 void()SetNextWaypoint;
 void()spider_onwall_wait;
 void()SpiderWaterWait;
+void()SpiderSurfaceRun;
 float(entity targ , entity from)infront_of_ent;
 void(entity proj)mezzo_choose_roll;
 void() mezzo_run_loop;
@@ -488,7 +489,7 @@ float		r, detected;
 			return FALSE;
 
 	// [2026-12-21] Komi - A perched spider faces along the wall, so use the same sight check as a map ambush.
-	if (self.think != spider_onwall_wait && self.think != SpiderWaterWait)
+	if (self.think != spider_onwall_wait && self.think != SpiderWaterWait && self.think != SpiderSurfaceRun)
 		if (r == RANGE_NEAR)
 		{
 			if (client.show_hostile < time && !infront (client))
@@ -519,7 +520,7 @@ float		r, detected;
 		}
 		SightSound ();
 		// [2026-12-21] Komi - A nearby monster can alert the spider but cannot start a ground chase while it is hanging.
-		if (self.think != SpiderWaterWait)
+		if (self.think != SpiderWaterWait && self.think != SpiderSurfaceRun)
 			HuntTarget ();
 		return TRUE;
 	}
