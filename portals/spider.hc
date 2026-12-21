@@ -240,6 +240,8 @@ float gap;
 		return feet - '0 0 28';
 	gap = fabs(normal_x);
 	gap += fabs(normal_y);
+	if (normal_z > 0 && normal_z < 0.7)
+		return feet + normal * (16 * gap + 14 * normal_z) - '0 0 14';
 	return feet + normal * (16 * gap) - '0 0 14';
 }
 
@@ -715,8 +717,12 @@ vector extent, center;
 	extent = '16 16 16';
 	if (self.spiderType & 1)
 		extent = '12 12 12';
-	center = normal * extent_x;
-	if (normal_z == 0 && extent_z > 14)
+	// [2026-12-21] Komi - Center the attached hit box inside the checked hull even where a bank touches its lower corner.
+	if (self.monster_stage == -9)
+		center = spider_launch_origin('0 0 14', normal);
+	else
+		center = normal * extent_x;
+	if ((normal_z == 0 || self.monster_stage == -9) && extent_z > 14)
 		extent_z = 14;
 	setsize(self, center - extent, center + extent);
 	setorigin(self, feet);
@@ -1078,6 +1084,14 @@ vector side, wallHeading;
 		pitch = vectoyaw(wallHeading);
 		roll = -90;
 	}
+	else if (normal_z > 0 && normal_z < 0.7)
+	{
+		yaw = vectoyaw(along);
+		wallHeading_x = vhlen(along);
+		wallHeading_y = along_z;
+		wallHeading_z = 0;
+		pitch = vectoyaw(wallHeading);
+	}
 	else if (normal_z < 0)
 	{
 		pitch = 180;
@@ -1277,6 +1291,7 @@ float seen, reach, steer;
 		return;
 	}
 	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderpath") || time >= 0 - self.spiderGoPause ||
+		(self.monster_stage == -9 && (self.path_last != self.enemy || !cvar("pr_spiderdetour"))) ||
 		(self.monster_stage == -6 && (self.path_last != self.enemy || !cvar("pr_spidercrossing"))) ||
 		self.enemy.classname != "player" || self.enemy.health <= 0 ||
 		hidden_player(self.enemy) || !(self.enemy.flags2 & FL_ALIVE) || (self.enemy.artifact_active & ARTFLAG_STONED))
@@ -1315,7 +1330,9 @@ float seen, reach, steer;
 		}
 	}
 	// [2026-12-18] Komi - Keep the approach to a hidden ledge or a planned gap until the spider can pursue on the exposed side.
-	if (steer && seen && self.monster_stage != -6 && (self.movedir_z < 0 ||
+	if (self.monster_stage == -9)
+		along = spider_path(19, self.speed, self.pos2, self.movedir, self.pos1);
+	else if (steer && seen && self.monster_stage != -6 && (self.movedir_z < 0 ||
 		(delta * self.movedir > 16 && (self.monster_stage != -5 || delta_z > 32 || self.pos1_z < 1))))
 		along = spider_path(15, self.speed, self.pos2, self.movedir, self.pos1);
 	else if ((self.monster_stage == -4 || self.monster_stage == -6) && cvar("pr_spiderdescent"))
@@ -1340,7 +1357,7 @@ float seen, reach, steer;
 		setorigin(self, next);
 		return;
 	}
-	if (normal_z > 0)
+	if (normal_z > 0.7)
 	{
 		spider_detach();
 		self.pos1 = along;
@@ -1440,6 +1457,8 @@ vector delta, face;
 float moved;
 	self.think = SpiderRun;
 	thinktime self : SPIDER_FRAME_TIME;
+	if (self.monster_stage == -9 && (self.path_last != self.enemy || !cvar("pr_spiderdetour")))
+		return;
 	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderpath") || time > self.monster_duration ||
 		self.teleport_time > time || (self.enemy != self.goalentity && !PursuitWaypoint()) || self.enemy.classname != "player" ||
 		self.enemy.health <= 0 || hidden_player(self.enemy))
@@ -1481,7 +1500,12 @@ float moved;
 	self.pos2_z = self.origin_z;
 	if (vlen(self.velocity) > 1 || !SpiderClear(self.origin, self.pos2))
 		return;
-	if (spider_path(SpiderAdvanceMode(spider_prey()), self.speed, self.pos2, self.movedir, self.pos1) == '0 0 0')
+	if (self.monster_stage == -9)
+	{
+		if (spider_path(19, self.speed, self.pos2, self.movedir, self.pos1) == '0 0 0')
+			return;
+	}
+	else if (spider_path(SpiderAdvanceMode(spider_prey()), self.speed, self.pos2, self.movedir, self.pos1) == '0 0 0')
 		return;
 	self.flags(-)FL_ONGROUND;
 	self.flags(-)FL_PARTIALGROUND;
@@ -1494,7 +1518,7 @@ float SpiderSurfacePlan (float retry, vector destination, float remembered, floa
 {
 vector along, next, normal, side, delta;
 float cost, jump;
-vector walking;
+vector exitDir;
 	if (self.groundentity != world && (self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0'))
 		return FALSE;
 	if (self.waterlevel > 0 || (self.flags & FL_PARTIALGROUND))
@@ -1514,6 +1538,22 @@ vector walking;
 		else
 			along = spider_path(jump, self.speed, destination, '0 0 1', '0 0 0');
 	}
+	// [2026-12-21] Komi - Only search around the sides when the regular climb and leap have no safe finish.
+	exitDir = '0 0 0';
+	if (along == '0 0 0' && cvar("pr_spiderdetour"))
+	{
+		exitDir = spider_path(18, self.speed, destination, '0 0 0', '0 0 0');
+		if (exitDir != '0 0 0')
+			along = '0 0 1';
+		else if (trace_plane_dist < 0 && !resuming)
+		{
+			// [2026-12-21] Komi - Retry a crowded search from the next walk pose, with fresh checks for the target and the ground.
+			self.monster_duration = time;
+			self.think = SpiderRun;
+			thinktime self : SPIDER_FRAME_TIME;
+			return TRUE;
+		}
+	}
 	if (along == '0 0 0')
 		return FALSE;
 	next = trace_endpos;
@@ -1529,8 +1569,8 @@ vector walking;
 		if (!resuming && cvar("pr_monstermovement"))
 		if (cvar("pr_pursuitroutes"))
 		{
-			walking = spider_path(5, self.speed, destination, '1 0 0' * cost, '0 0 0');
-			if (walking_x > 0)
+			delta = spider_path(5, self.speed, destination, '1 0 0' * cost, '0 0 0');
+			if (delta_x > 0)
 				return -1;
 		}
 	}
@@ -1566,7 +1606,14 @@ vector walking;
 	self.monster_stage = 0;
 	self.monster_last_seen = destination;
 	// [2026-12-18] Komi - Tie the saved approach to this player so a target change cancels the crossing.
-	if (resuming)
+	if (exitDir != '0 0 0')
+	{
+		// [2026-12-21] Komi - Save the exit heading so a reload under the ledge can finish the same turn.
+		self.finaldest = exitDir;
+		self.monster_stage = -9;
+		self.path_last = self.enemy;
+	}
+	else if (resuming)
 		self.path_last = world;
 	else
 		self.path_last = self.enemy;
@@ -1652,7 +1699,6 @@ float stride;
 float SpiderTrySurface (float mode)
 {
 vector along, next, normal, walking;
-float cost;
 	if (self.flags & FL_PARTIALGROUND || self.waterlevel > 0 || !cvar("pr_spiderdescent"))
 		return FALSE;
 	if (self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0')
@@ -1668,8 +1714,7 @@ float cost;
 		mode = 11;
 	if (mode == 11 && (normal_z == 1 || cvar("pr_spidersteer")) && cvar("pr_monstermovement"))
 	{
-		cost = trace_plane_dist;
-		walking = spider_path(5, self.speed, self.enemy.origin, '1 0 0' * cost, '0 0 0');
+		walking = spider_path(5, self.speed, self.enemy.origin, '1 0 0' * trace_plane_dist, '0 0 0');
 		if (walking_x > 0)
 			return FALSE;
 	}
