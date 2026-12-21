@@ -345,6 +345,13 @@ void() ImpulseCommands =
 	if(self.flags2&FL_CHAINED&&self.impulse!=23)
 		return;
 
+	// [2026-12-21] Komi - The Demoness and the player bounding box both need expansion models.
+	if ((self.impulse == 175 || self.impulse == 177) && cvar("pr_noportals"))
+	{
+		self.impulse=0;
+		return;
+	}
+
 	if (self.impulse == 9&&skill<3)
 		CheatCommand ();
 	else if(self.impulse==177)//Make BBOX model
