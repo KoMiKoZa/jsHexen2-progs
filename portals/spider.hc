@@ -718,11 +718,11 @@ vector extent, center;
 	if (self.spiderType & 1)
 		extent = '12 12 12';
 	// [2026-12-21] Komi - Center the attached hit box inside the checked hull even where a bank touches its lower corner.
-	if (self.monster_stage == -9)
+	if (self.monster_stage <= -9)
 		center = spider_launch_origin('0 0 14', normal);
 	else
 		center = normal * extent_x;
-	if ((normal_z == 0 || self.monster_stage == -9) && extent_z > 14)
+	if ((normal_z == 0 || self.monster_stage <= -9) && extent_z > 14)
 		extent_z = 14;
 	setsize(self, center - extent, center + extent);
 	setorigin(self, feet);
@@ -1240,14 +1240,12 @@ float flight;
 
 float SpiderSurfaceAttack ()
 {
-vector shot;
 float latch;
 	if (self.jump_flag > time || self.monster_check > time || self.owner != world ||
 		self.controller != world || SpiderProtected(self.enemy))
 		return FALSE;
 	self.monster_check = time + 0.15;
-	shot = SpiderSurfaceShot(TRUE);
-	latch = shot != '0 0 0';
+	latch = SpiderSurfaceShot(TRUE) != '0 0 0';
 	if (!latch)
 		if (SpiderSurfaceShot(FALSE) == '0 0 0')
 			return FALSE;
@@ -1291,6 +1289,7 @@ float seen, reach, steer;
 		return;
 	}
 	if (!cvar("jsp_spiderclimbing") || !cvar("pr_spiderpath") || time >= 0 - self.spiderGoPause ||
+		(self.monster_stage <= -10 && (self.path_last != self.enemy || !cvar("pr_spidertraildown") || !cvar("pr_monstermovement"))) ||
 		(self.monster_stage == -9 && (self.path_last != self.enemy || !cvar("pr_spiderdetour"))) ||
 		(self.monster_stage == -6 && (self.path_last != self.enemy || !cvar("pr_spidercrossing"))) ||
 		self.enemy.classname != "player" || self.enemy.health <= 0 ||
@@ -1330,17 +1329,34 @@ float seen, reach, steer;
 		}
 	}
 	// [2026-12-18] Komi - Keep the approach to a hidden ledge or a planned gap until the spider can pursue on the exposed side.
-	if (self.monster_stage == -9)
+	// [2026-12-21] Komi - Reacquiring the player restores normal steering and attacks while keeping the checked hit box through the turn.
+	if (self.monster_stage == -11)
+		along = spider_path(4, self.speed, self.pos2, self.movedir, self.pos1);
+	else if (self.monster_stage == -10 && !seen)
+		along = spider_path(21, self.speed, self.pos2, self.movedir, self.pos1);
+	else if (self.monster_stage == -9)
 		along = spider_path(19, self.speed, self.pos2, self.movedir, self.pos1);
 	else if (steer && seen && self.monster_stage != -6 && (self.movedir_z < 0 ||
 		(delta * self.movedir > 16 && (self.monster_stage != -5 || delta_z > 32 || self.pos1_z < 1))))
 		along = spider_path(15, self.speed, self.pos2, self.movedir, self.pos1);
-	else if ((self.monster_stage == -4 || self.monster_stage == -6) && cvar("pr_spiderdescent"))
+	else if ((self.monster_stage == -4 || self.monster_stage == -6 || self.monster_stage == -10) && cvar("pr_spiderdescent"))
 		along = spider_path(8, self.speed, self.pos2, self.movedir, self.pos1);
 	else
 		along = spider_path(SpiderAdvanceMode(seen), self.speed, self.pos2, self.movedir, self.pos1);
 	if (along == '0 0 0')
 	{
+		// [2026-12-21] Komi - A blocked landing is a reason to retrace the rim while the spider can still hold on.
+		if (self.monster_stage <= -10 && spider_path(16, self.speed, self.pos2, self.movedir, self.pos1) != '0 0 0')
+		{
+			if (self.monster_stage == -10)
+			{
+				self.monster_stage = -11;
+				self.pos1 = self.pos1 * -1;
+				self.spiderGoPause = 0 - (time + 3.5);
+			}
+			thinktime self : 0.1;
+			return;
+		}
 		spider_release(FALSE);
 		return;
 	}
@@ -1633,7 +1649,13 @@ vector along, next, normal;
 		self.teleport_time > time || !(self.flags & FL_ONGROUND) || vlen(self.velocity) > 1 ||
 		vlen(self.origin - self.pos2) > 1)
 		return;
-	if (self.monster_stage == -6)
+	if (self.monster_stage == -10)
+	{
+		if (self.path_last != self.enemy || !cvar("pr_spidertraildown") || !PursuitWaypoint() || hidden_player(self.enemy) ||
+			(self.enemy.artifact_active & ARTFLAG_STONED) || vlen(self.goalentity.origin - (self.monster_last_seen + '0 0 28')) > 1)
+			return;
+	}
+	else if (self.monster_stage == -6)
 	{
 		if (!cvar("pr_spidercrossing") || self.path_last != self.enemy || self.enemy.health <= 0 ||
 			hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED) ||
@@ -1660,7 +1682,7 @@ vector along, next, normal;
 	self.flags(-)FL_PARTIALGROUND;
 	self.flags(+)FL_FLY;
 	self.spiderGoPause = 0 - (time + 3.5);
-	if (self.monster_stage != -6)
+	if (self.monster_stage != -6 && self.monster_stage != -10)
 		self.monster_stage = -4;
 	SpiderSurfaceGrip(next, normal, along);
 }
@@ -1795,6 +1817,36 @@ float route, retry, gap;
 			return FALSE;
 		// [2026-12-18] Komi - The waypoint stores the player's center when last seen, while the route planner needs the height of the floor.
 		face = self.goalentity.origin - '0 0 28';
+		// [2026-12-21] Komi - Search for an edge from the last sighting even when the trail lies directly beneath the walkway.
+		if (face_z - self.origin_z <= -32 && cvar("pr_spidertraildown"))
+		{
+			if ((self.flags & FL_PARTIALGROUND) || self.waterlevel > 0 || self.groundentity.velocity != '0 0 0' ||
+				self.groundentity.avelocity != '0 0 0' || self.origin_z - face_z > 256 || vhlen(face - self.origin) > 384)
+				return FALSE;
+			normal = spider_path(20, self.speed, face, '0 0 0', '0 0 0');
+			if (normal == '0 0 0')
+			{
+				if (trace_plane_dist < 0)
+				{
+					self.think = SpiderRun;
+					thinktime self : SPIDER_FRAME_TIME;
+					return TRUE;
+				}
+				self.monster_duration = time + 0.3;
+				return FALSE;
+			}
+			self.velocity = '0 0 0';
+			self.spiderActiveCount = 0;
+			self.monster_stage = -10;
+			self.monster_last_seen = face;
+			self.path_last = self.enemy;
+			self.monster_duration = time + 1.5;
+			self.pos1 = normal;
+			self.pos2 = self.origin;
+			self.think = SpiderRimWalk;
+			thinktime self : SPIDER_FRAME_TIME;
+			return TRUE;
+		}
 		if (face_z - self.origin_z < 32 || !SpiderClimbRange(vhlen(face - self.origin)))
 			return FALSE;
 		retry = self.monster_stage == -3 && time < self.monster_duration + 0.5;
