@@ -61,6 +61,8 @@ float SPIDER_YELLOW_LARGE = 2;
 float SPIDER_YELLOW_SMALL = 3;
 float ONWALL = 32;
 float SPIDER_FRAME_TIME = 0.025;
+float SPIDER_NAVIGATE = -13;
+float SPIDER_INVESTIGATE = -14;
 
 // PRIVATE FUNCTION PROTOTYPES ---------------------------------------------
 
@@ -264,11 +266,21 @@ vector start;
 float spider_prey (void);
 
 // [2026-12-18] Komi - A ledge can hide the player during a fall. Keep only a recent sighting belonging to this chase.
+// [2026-12-21] Komi - [JSH2 REDESIGN] Leave the existing climb and waypoint behavior intact on older engines.
+float SpiderNavigation ()
+{
+	if (!cvar("pr_spidernav"))
+		return FALSE;
+	if (!cvar("pr_monstermovement"))
+		return FALSE;
+	return cvar("jsp_spiderclimbing");
+}
+
 float SpiderRecall ()
 {
 	return self.path_last == self.enemy && self.enemy.classname == "player" && self.enemy.health > 0 &&
 		(self.enemy.flags2 & FL_ALIVE) && !(self.enemy.artifact_active & ARTFLAG_STONED) && !hidden_player(self.enemy) &&
-		self.search_time > 0 && self.search_time + 1 > time && self.monster_last_seen != '0 0 0' &&
+		self.search_time > 0 && (self.search_time + 1 > time || (cvar("pr_spidernav") && self.search_time + 15 > time)) && self.monster_last_seen != '0 0 0' &&
 		cvar("jsp_spiderclimbing") && cvar("pr_spidercrossing") && cvar("pr_monstermovement");
 }
 
@@ -277,6 +289,8 @@ void spider_release (float pounce)
 {
 vector delta;
 float flight;
+	if (self.monster_stage == SPIDER_NAVIGATE)
+		self.monster_stage = 0;
 	if (!pounce && !spider_prey() && !SpiderRecall())
 		self.goalentity = self.enemy = world;
 	spider_detach();
@@ -1380,6 +1394,25 @@ float seen, reach, steer, escaping;
 	// [2026-12-21] Komi - Reacquiring the player restores normal steering and attacks while keeping the checked hit box through the turn.
 	if (escaping)
 		along = spider_path(23, self.speed, self.pos2, self.movedir, self.pos1);
+	else if (self.monster_stage == SPIDER_NAVIGATE)
+	{
+		if (!cvar("pr_spidernav"))
+		{
+			spider_release(FALSE);
+			return;
+		}
+		along = spider_path(24, self.speed, self.monster_last_seen, self.pos2, self.movedir);
+		if (trace_plane_dist < 0)
+		{
+			thinktime self : SPIDER_FRAME_TIME;
+			return;
+		}
+		if (trace_plane_dist == 2 || along == '0 0 0')
+		{
+			spider_release(FALSE);
+			return;
+		}
+	}
 	else if (self.monster_stage == -11)
 		along = spider_path(4, self.speed, self.pos2, self.movedir, self.pos1);
 	else if (self.monster_stage == -10 && !seen)
@@ -1432,7 +1465,7 @@ float seen, reach, steer, escaping;
 		self.think = SpiderSurfaceSettle;
 		if (!self.monster_stage && self.path_last == self.enemy && self.monster_last_seen_z - next_z >= 32)
 			self.monster_stage = -7;
-		else if (self.monster_stage != -6)
+		else if (self.monster_stage != -6 && self.monster_stage != SPIDER_NAVIGATE)
 			self.monster_stage = 0;
 		self.monster_duration = 0;
 		self.monster_check = 0;
@@ -1623,7 +1656,7 @@ vector exitDir;
 	}
 	// [2026-12-21] Komi - Only search around the sides when the regular climb and leap have no safe finish.
 	exitDir = '0 0 0';
-	if (along == '0 0 0' && cvar("pr_spiderdetour"))
+	if (along == '0 0 0' && cvar("pr_spiderdetour") && !SpiderNavigation())
 	{
 		exitDir = spider_path(18, self.speed, destination, '0 0 0', '0 0 0');
 		if (exitDir != '0 0 0')
@@ -1845,6 +1878,214 @@ float SpiderClimbRange (float distance)
 	return distance <= 480 && cvar("pr_spidercrossing");
 }
 
+void SpiderForget ()
+{
+	self.monster_stage = 0;
+	self.monster_duration = 0;
+	self.path_last = self.enemy = world;
+	self.monster_last_seen = self.wallspot = self.lastwaypointspot = '0 0 0';
+	self.search_time = 0;
+	self.attack_state = AS_STRAIGHT;
+	ai_lost_enemy();
+}
+
+// [2026-12-21] Komi - Look around the last sighting from different directions without turning toward an unseen player.
+void SpiderInvestigate ()
+{
+vector delta;
+float bearing;
+	if (self.monster_stage != SPIDER_INVESTIGATE)
+	{
+		self.monster_stage = SPIDER_INVESTIGATE;
+		self.monster_duration = time + 2.5;
+		self.finaldest = self.origin;
+		self.ideal_yaw = vectoyaw(self.monster_last_seen - self.origin);
+	}
+	if (time >= self.monster_duration)
+	{
+		SpiderForget();
+		return;
+	}
+	delta = self.monster_last_seen - self.origin;
+	// [2026-12-21] Komi - On steps and slopes the walking hull can reach a foothold that the larger climbing hull cannot use yet.
+	if (vlen(delta) > 70 && vlen(self.origin - self.finaldest) > 32)
+	{
+		self.monster_stage = 0;
+		self.monster_duration = 0;
+		return;
+	}
+	if (PursuitWaypoint())
+	if (vhlen(delta) > 48)
+	if (vlen(self.goalentity.origin - (self.monster_last_seen + '0 0 28')) <= 1)
+	{
+		pursue_enemy(self.speed, self.goalentity);
+		return;
+	}
+	bearing = self.ideal_yaw;
+	ChangeYaw();
+	if (!walkmove(bearing, self.speed, FALSE))
+	{
+		if (self.think == SpiderRun)
+		{
+			self.ideal_yaw = anglemod(bearing + 90);
+		}
+	}
+}
+
+// [2026-12-21] Komi - Stay on the same plan across a floor, wall or ceiling and let the next verified support select the animation.
+float SpiderNavigateGround (float seen)
+{
+vector along, next, normal, walk;
+float status;
+	along = spider_path(24, self.speed, self.monster_last_seen, self.origin, '0 0 1');
+	status = trace_plane_dist;
+	next = trace_endpos;
+	normal = trace_plane_normal;
+	if (along == '0 0 0' && status >= 0)
+	{
+		self.monster_stage = 0;
+		if (seen)
+		{
+			self.monster_duration = time + 0.5;
+			return FALSE;
+		}
+		SpiderInvestigate();
+		return TRUE;
+	}
+	// [2026-12-21] Komi - A verified stair route can beat a long surface route even after a successful search.
+	if (status > SPIDER_FRAME_TIME && (seen || PursuitWaypoint()))
+	{
+		walk = spider_path(5, self.speed, self.monster_last_seen, '1 0 0' * status, '0 0 0');
+		if (walk_x > 0)
+		{
+			self.monster_stage = 0;
+			if (seen)
+				return FALSE;
+			SpiderInvestigate();
+			return TRUE;
+		}
+	}
+	// [2026-12-21] Komi - Clear residual landing speed on entry only so subsequent pushes interrupt the route.
+	if (self.monster_stage != SPIDER_NAVIGATE)
+		self.velocity = '0 0 0';
+	self.monster_stage = SPIDER_NAVIGATE;
+	self.monster_duration = 0;
+	self.attack_state = AS_STRAIGHT;
+	self.spiderActiveCount = 0;
+	self.think = SpiderRun;
+	thinktime self : SPIDER_FRAME_TIME;
+	if (status < 0)
+		return TRUE;
+	if (normal_z == 1)
+	{
+		SpiderSurfaceTurn(normal, along);
+		setorigin(self, next);
+		walkmove(0, 0, FALSE);
+		return TRUE;
+	}
+	self.flags(-)FL_ONGROUND;
+	self.flags(-)FL_PARTIALGROUND;
+	self.flags(+)FL_FLY;
+	self.spiderGoPause = 0 - (time + 5);
+	SpiderSurfaceGrip(next, normal, along);
+	return TRUE;
+}
+
+// [2026-12-21] Komi - Resolve perception before Raven's random strafing or a cached walking route can steer toward the live enemy.
+float SpiderPursuit ()
+{
+float seen, trail, active;
+vector delta;
+entity previous;
+	if (self.enemy.classname != "player" || self.controller != world || self.owner != world ||
+		self.movetype != MOVETYPE_STEP || self.teleport_time > time || self.speed <= 0 ||
+		!(self.flags & FL_ONGROUND) || !SpiderNavigation())
+		return FALSE;
+	trail = PursuitWaypoint();
+	if (self.goalentity != self.enemy && !trail)
+		return FALSE;
+	seen = spider_prey();
+	if (!seen && coop && self.search_time < time)
+	{
+		previous = self.enemy;
+		if (FindTarget(TRUE))
+		{
+			if (self.enemy != previous)
+			{
+				self.monster_last_seen = self.wallspot = self.lastwaypointspot = '0 0 0';
+				self.search_time = 0;
+				self.path_last = world;
+				self.monster_stage = 0;
+				self.goalentity = self.enemy;
+				return TRUE;
+			}
+		}
+	}
+	if (!seen && (hidden_player(self.enemy) || (self.enemy.artifact_active & ARTFLAG_STONED)))
+	{
+		SpiderForget();
+		return TRUE;
+	}
+	if (self.enemy.health <= 0 || !(self.enemy.flags2 & FL_ALIVE))
+		return FALSE;
+	active = self.monster_stage == SPIDER_NAVIGATE;
+	if (active && vlen(self.velocity) > 1)
+	{
+		self.monster_stage = 0;
+		self.flags(-)FL_ONGROUND;
+		thinktime self : SPIDER_FRAME_TIME;
+		return TRUE;
+	}
+	if (seen)
+	{
+		self.goalentity = self.path_last = self.enemy;
+		self.monster_last_seen = self.enemy.origin;
+		self.wallspot = (self.enemy.absmin + self.enemy.absmax) * 0.5;
+		self.search_time = time + 5;
+		if (self.monster_stage == SPIDER_INVESTIGATE)
+		{
+			self.monster_stage = 0;
+			self.monster_duration = 0;
+		}
+		delta = self.enemy.origin - self.origin;
+		if (!active || (fabs(delta_z) <= 18 && vhlen(delta) < 100))
+		{
+			if (active)
+				self.monster_stage = 0;
+			return FALSE;
+		}
+	}
+	else if (trail && self.monster_stage != SPIDER_INVESTIGATE && self.search_time > 0 && time <= self.search_time + 15)
+	{
+		self.monster_last_seen = self.goalentity.origin - '0 0 28';
+		self.path_last = self.enemy;
+	}
+	else if (self.path_last != self.enemy || self.monster_last_seen == '0 0 0' ||
+		self.search_time <= 0 || time > self.search_time + 15)
+	{
+		SpiderForget();
+		return TRUE;
+	}
+	MonsterCheckContents();
+	if (self.health <= 0 || self.think != SpiderRun)
+		return TRUE;
+	if (self.waterlevel > 0 || (self.flags & FL_PARTIALGROUND) ||
+		self.groundentity.velocity != '0 0 0' || self.groundentity.avelocity != '0 0 0')
+	{
+		if (seen)
+			return FALSE;
+		SpiderInvestigate();
+		return TRUE;
+	}
+	if (!seen && self.monster_stage == SPIDER_INVESTIGATE)
+	{
+		SpiderInvestigate();
+		return TRUE;
+	}
+	return SpiderNavigateGround(seen);
+}
+
+
 float SpiderTryClimb ()
 {
 vector delta, normal, face, side;
@@ -1951,6 +2192,9 @@ float route, retry, gap;
 			self.monster_check = time + 0.3;
 			if (SpiderTrySurface(7))
 				return TRUE;
+			if (SpiderNavigation() && self.think == SpiderRun && self.path_last == self.enemy &&
+				!(self.flags & FL_PARTIALGROUND) && self.waterlevel <= 0 && spider_prey())
+				return SpiderNavigateGround(TRUE);
 		}
 		delta_z = 0;
 		return SpiderStepDown(delta);
@@ -1992,8 +2236,12 @@ float route, retry, gap;
 			if (self.jump_flag <= time && self.monster_check <= time)
 			{
 				self.monster_check = time + 0.5;
-				return SpiderTrySurface(17);
+				if (SpiderTrySurface(17))
+					return TRUE;
 			}
+			if (SpiderNavigation() && self.think == SpiderRun && self.path_last == self.enemy &&
+				!(self.flags & FL_PARTIALGROUND) && self.waterlevel <= 0)
+				return SpiderNavigateGround(TRUE);
 			return FALSE;
 		}
 	}
@@ -2632,6 +2880,13 @@ void SpiderPause(void) [++ $swait1..$swait26]
 	if (self.waterlevel > 0 && SpiderSeekAir())
 		return;
 	// [2026-12-18] Komi - Give a visible elevated target one early route check during a pause, leaving ordinary pauses intact.
+	if (self.th_save == SpiderRun && self.spiderPauseCount == 2 && self.enemy.classname == "player" &&
+		SpiderNavigation() && !spider_prey())
+	{
+		self.think = SpiderRun;
+		thinktime self : SPIDER_FRAME_TIME;
+		return;
+	}
 	if (self.th_save == SpiderRun && self.spiderPauseCount == 2 &&
 		((self.enemy == self.goalentity && self.enemy.origin_z - self.origin_z >= 32) ||
 		 (PursuitWaypoint() && self.goalentity.origin_z - self.origin_z >= 60)))
@@ -2676,6 +2931,8 @@ float following;
 		self.movetype = MOVETYPE_STEP;
 		self.angles_x = self.angles_z = 0;
 	}
+	if (SpiderPursuit())
+		return;
 	following = SpiderWalkingRoute();
 	if (!following)
 	{
