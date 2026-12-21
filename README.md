@@ -185,11 +185,19 @@ such local with its warning F306; on this source it lists none.
 
 One row per change. `git show <hash>` shows exactly what changed.
 
+**[COMPATIBILITY: HEXEN II AND POP]** marks fixes for playing the original Hexen II campaign
+with the same `progs.dat` whether or not you own Portal of Praevus (PoP).
+For base-only play, use a jsHexen2+ build that reports missing expansion data through
+`pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
+
 <details open>
-<summary><h3>1.0.0 (in development): 90 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 93 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `c668d32` | 2026-12-21 | Cube of Force sounds | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, the Cube of Force could fill the console with warnings about its hum and targeting beep. The cube now skips those sounds when the engine reports that PoP is missing. It still targets and fires at enemies. |
+| `77afd1c` | 2026-12-21 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** Random classes in deathmatch and the Demoness hotkey in co-op could disconnect you by selecting a missing model. Without PoP, random selection now uses the four original classes. The Demoness hotkey and the debug command that shows the player’s bounding box do nothing. With PoP installed, all five classes remain available. |
+| `7699d58` | 2026-12-21 | Ice archer growl | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, loading a level with Archer Lords could print a warning about a missing ice archer sound. The game now checks for that sound before loading it. |
 | `4e7cbb4`, `c00127f` | 2026-12-20 | War’s movement | War could gallop in place or move back and forth against a pillar in the Coliseum of War (`romeric6`). He now has time to finish turning around the pillar before steering back toward his waypoint. This works with Advanced Monster Movement on or off. Fix by bobberb (Hexenwail) in [#12](https://github.com/KoMiKoZa/jsHexen2-progs/pull/12) and [#13](https://github.com/KoMiKoZa/jsHexen2-progs/pull/13). |
 | `ef1be84` | 2026-12-20 | Damage triggers | If you saved just after a trap hurt you, reloading could leave the trap harmless even after its cooldown ended. It now deals damage again on schedule. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/11). |
 | `ef1be84` | 2026-12-20 | Eidolon’s turns | When Eidolon turned near a pillar, our movement check could mistake a fraction of a degree for almost a full turn. It now uses the shorter angle across 0° and 360°. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/11). |
