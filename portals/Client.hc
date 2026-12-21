@@ -800,7 +800,10 @@ float pclass;
 			if (cvar("registered") != 0 || cvar("oem") != 0)
 			{//not sure what rint was doing to the results, threw
 				//in this bad temp hack for now
-				pclass=random(0,5);
+				if (cvar("pr_noportals"))
+					pclass=random(0,4);
+				else
+					pclass=random(0,5);
 				switch(pclass)
 				{
 					case 0..1:
