@@ -233,10 +233,15 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 `pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 95 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 100 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `d59b88c` | 2026-12-22 | Pestilence’s boar | The boar could miss an obstacle on one side and swerve around empty space on the other. It now checks both sides at the edges of its body. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c`, `5740b5c` | 2026-12-22 | Archer attacks | Archers and Archer Lords used the wrong odds when choosing arrows at different ranges. They now fire red and gold arrows, respectively, more often up close. Their chances of firing again stay the same. Ice archers still fire only blue arrows. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c` | 2026-12-22 | Imp flight | Imps could slow down on a slight turn across 0° because they treated it as nearly a full circle. They now use the shorter turn to judge how far to fly. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c`, `5740b5c` | 2026-12-22 | Monster sight and Eidolon’s movement | Monsters could overlook a threat in plain sight or react outside their field of view. They now use the intended sight angles. Eidolon could slow down even when facing his next waypoint. He now judges the turn from the waypoint’s position. The Demoness’s lightning weapon keeps its original targeting range and angles. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c` | 2026-12-22 | War and Pestilence | War’s horse almost never whinnied and Pestilence’s boar almost never snorted as they moved. Both sounds now have a 1% chance to play on each movement check. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
 | `40ec250` | 2026-12-21 | Spider blood | Striking a dead spider now draws green blood, just as it does when the spider is alive. Previously, the corpse bled red. |
 | `aa639b6` | 2026-12-21 | Spider climbing | **[JSH2 REDESIGN]** Spiders could wait at the waterline even when a nearby wall led to dry ground. With Spider Climbing, Advanced Monster Movement and a matching engine, they keep looking for a dry landing and can spot you while they climb. They can still wait above the water if they find no exit. |
 | `b6070f2` | 2026-12-21 | Spider pursuit | **[JSH2 REDESIGN]** Spiders could stall at a ledge or turn toward you through cover. With Spider Climbing, Advanced Monster Movement and a matching engine, they can cross several surfaces to investigate the last place they saw you. They give up if they lose the trail. They can still miss a long detour. |
