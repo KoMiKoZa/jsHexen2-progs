@@ -325,6 +325,13 @@ local vector org,dir;
 		setorigin(newmis,org);
 }
 */	
+// [2026-12-22] Komi - A storm can overlap a target through a thin wall (bobberb, Hexenwail #1578).
+float storm_reaches (entity target_ent)
+{
+	traceline(self.origin,(target_ent.absmin+target_ent.absmax)*0.5,TRUE,self);
+	return !trace_startsolid && !trace_allsolid && trace_fraction == 1;
+}
+
 void() blizzard_think=
 {
 entity loser;
@@ -363,7 +370,12 @@ float beam_count;
 		beam_angle_y=self.angles_y+60*(6 - beam_count);
 		makevectors(beam_angle);
 		traceline(self.origin,self.origin+v_forward*self.level,TRUE,self);
-		dir=trace_endpos-v_forward*8;
+		if (trace_startsolid || trace_allsolid)
+			break;
+		// [2026-12-22] Komi - Keep short beams between the storm and the wall.
+		dir=trace_endpos;
+		if (vlen(dir-self.origin) > 8)
+			dir-=v_forward*8;
 		traceline(dir,dir+'0 0 128',TRUE,self);
 		top=trace_endpos;
 		traceline(dir,dir-'0 0 128',TRUE,self);
@@ -401,17 +413,18 @@ float beam_count;
 	while(loser)
 	{
 		if(loser.takedamage&&loser.health&&loser.frozen<=0&&loser!=self.owner&&loser.solid!=SOLID_BSP)
-			if(loser.flags2&FL2_COLDHEAL)
-				T_Damage(loser,self,self.owner,1);
-			else
-			{
-				if(random()<0.1)
-					loser.frozen-=1;
-				if((loser.frozen<-5||loser.health<15)&&loser.classname!="mjolnir"&&!loser.artifact_active&ART_INVINCIBILITY&&loser.thingtype==THINGTYPE_FLESH&&loser.health<100)
-					SnowJob(loser,self.owner);
+			if(storm_reaches(loser))
+				if(loser.flags2&FL2_COLDHEAL)
+					T_Damage(loser,self,self.owner,1);
 				else
-					T_Damage(loser,self,self.owner,5);
-			}
+				{
+					if(random()<0.1)
+						loser.frozen-=1;
+					if((loser.frozen<-5||loser.health<15)&&loser.classname!="mjolnir"&&!loser.artifact_active&ART_INVINCIBILITY&&loser.thingtype==THINGTYPE_FLESH&&loser.health<100)
+						SnowJob(loser,self.owner);
+					else
+						T_Damage(loser,self,self.owner,5);
+				}
 		loser=loser.chain;
 	}
 	thinktime self : 0.1;
@@ -419,11 +432,6 @@ float beam_count;
 
 void() make_blizzard =
 {
-//FIXME: check all sides to make correct size,
-//so won't go through walls.  Use tracelines and
-//use this info to set origin, size, and radius
-//length.
-//local vector sizeright,sizeleft,sizefront,sizeback,sizebottom,sizetop;
 //Note: Limit to 2 per player.  If 3rd made, erase first.
 //Sound
 entity found;
@@ -457,10 +465,12 @@ entity found;
 	thinktime self : 0;
 	
 	setmodel(self,"models/null.spr");
-	setsize(self,'-32 -32 -32','32 32 32');
-	self.hull=HULL_GOLEM;
+	// [2026-12-22] Komi - Expanding the missile at impact can put the storm inside the wall it hit.
+	setsize(self,'0 0 0','0 0 0');
+	self.hull=HULL_POINT;
 	if(other.takedamage)
-		setorigin(self,(other.absmax+other.absmin)*0.5);
+		if(storm_reaches(other))
+			setorigin(self,trace_endpos);
 //	self.pain_finished=time + 3;
 //	self.effects = EF_BRIGHTLIGHT;
 //	starteffect(18, self.origin);
@@ -504,7 +514,8 @@ void FireBlizzard (void)
 	setmodel(newmis,"models/ball.mdl");
 //	newmis.effects(+)EF_NODRAW;
 	setsize(newmis,'0 0 0','0 0 0');
-	setorigin(newmis,self.origin+self.proj_ofs+v_forward*16);
+	traceline(self.origin,self.origin+self.proj_ofs+v_forward*16,TRUE,self);
+	setorigin(newmis,trace_endpos);
 	newmis.scale = .1;
 }
 

@@ -139,6 +139,11 @@ entity meteor;
 		meteor.dmg=75;
 		meteor.movetype=MOVETYPE_FLYMISSILE;
 		org=self.origin+self.proj_ofs+v_forward*12;
+		if (self.classname=="tornato")
+		{
+			traceline(self.origin,org,TRUE,self);
+			org=trace_endpos;
+		}
 		setsize(meteor,'0 0 0', '0 0 0');
 	}
 //	meteor.abslight = 0.5;
@@ -196,6 +201,10 @@ vector top;
 	// [2026-12-17] Komi - A ducking archer keeps the player hull even though tracearea chooses a hull from the box alone.
 	if (victim.hull == HULL_PLAYER && victim.size_z < 56)
 		top_z=victim.mins_z+56;
+	// [2026-12-22] Komi - Thin brushes can block the passenger even when the map's larger clip hull omits them.
+	traceline(victim.origin,carrypos,TRUE,victim);
+	if (trace_startsolid || trace_allsolid || trace_fraction < 1)
+		return FALSE;
 	tracearea(victim.origin,carrypos,victim.mins,top,FALSE,victim);
 	if (trace_startsolid || trace_allsolid || trace_fraction < 1)
 		return FALSE;
@@ -630,6 +639,9 @@ void tornato_merge (void)
 
 void funnal_touch (void)
 {
+	if (other != world && other != self.owner)
+		if (!storm_reaches(other))
+			return;
 //FIXME:  Ignore the controlling player's projectiles, leaving it in to test
 	if(other.monsterclass>=CLASS_BOSS&&(other.flags&FL_MONSTER||other.classname=="buddha_shield"||other.classname=="buddha_firewalker"))
 	{
@@ -658,7 +670,7 @@ void funnal_touch (void)
 	{
 //Add random to stall the merging
 		tracearea(self.origin,self.origin,self.mins+other.mins,self.maxs+other.maxs,TRUE,self);
-		if(trace_fraction<1)
+		if(trace_startsolid || trace_allsolid || trace_fraction<1)
 			return;
 		self.goalentity=other;
 		self.touch=other.touch=SUB_Null;
@@ -671,8 +683,8 @@ void funnal_touch (void)
 		self.target_scale=self.scale+other.scale;
 		if(self.target_scale>2.5)
 			self.target_scale=2.5;
+		// [2026-12-22] Komi - Grow the funnel's reach without shifting the flying hull into a wall.
 		setsize(self,self.mins+other.mins,self.maxs+other.maxs);
-		setsize(self.owner,self.owner.mins+other.owner.mins,self.owner.maxs+other.owner.maxs);
 		tornato_merge();
 	}
 	else if(other!=self.owner.enemy&&other.movetype&&other.mass<500*self.scale&&other.classname!="funnal")//Can't pick up or move extremely heavy objects, bounce off them?
@@ -786,11 +798,17 @@ FIX:
 entity tornato,funnal;
 vector org;
 
-	self.greenmana-=20;
-	sound(self,CHAN_WEAPON,"crusader/torngo.wav",1,ATTN_NORM);
+	// [2026-12-22] Komi - Sweep the flying player hull so a close cast starts on the caster's side of the wall.
 	makevectors(self.v_angle);
 	org=self.origin+normalize(v_forward)*16;
 	org_z=self.origin_z+1;
+	tracearea(self.origin,org,'-16 -16 0','16 16 56',TRUE,self);
+	if (trace_startsolid || trace_allsolid)
+		return;
+	org=trace_endpos;
+
+	self.greenmana-=20;
+	sound(self,CHAN_WEAPON,"crusader/torngo.wav",1,ATTN_NORM);
 		
 	tornato=spawn();
 	self.torncount+=1;
@@ -801,7 +819,7 @@ vector org;
 	tornato.classname="tornato";
 	tornato.enemy=world;
 	setmodel(tornato,"models/tornato.mdl");
-	setsize(tornato,'-18 -18 -3','18 18 64');
+	setsize(tornato,'-16 -16 0','16 16 56');
 	tornato.hull=HULL_PLAYER;
 	setorigin(tornato,org);
 	tornato.velocity=normalize(v_forward)*250+'0 0 20';
