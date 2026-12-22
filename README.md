@@ -191,10 +191,15 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 `pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 93 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 98 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `d59b88c` | 2026-12-22 | Pestilence’s boar | The boar could miss an obstacle on one side and swerve around empty space on the other. It now checks both sides at the edges of its body. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c`, `5740b5c` | 2026-12-22 | Archer attacks | Archers and Archer Lords used the wrong odds when choosing arrows at different ranges. They now fire red and gold arrows, respectively, more often up close. Their chances of firing again stay the same. Ice archers still fire only blue arrows. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c` | 2026-12-22 | Imp flight | Imps could slow down on a slight turn across 0° because they treated it as nearly a full circle. They now use the shorter turn to judge how far to fly. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c`, `5740b5c` | 2026-12-22 | Monster sight and Eidolon’s movement | Monsters could overlook a threat in plain sight or react outside their field of view. They now use the intended sight angles. Eidolon could slow down even when facing his next waypoint. He now judges the turn from the waypoint’s position. The Demoness’s lightning weapon keeps its original targeting range and angles. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
+| `d59b88c` | 2026-12-22 | War and Pestilence | War’s horse almost never whinnied and Pestilence’s boar almost never snorted as they moved. Both sounds now have a 1% chance to play on each movement check. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
 | `c668d32` | 2026-12-21 | Cube of Force sounds | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, the Cube of Force could fill the console with warnings about its hum and targeting beep. The cube now skips those sounds when the engine reports that PoP is missing. It still targets and fires at enemies. |
 | `77afd1c` | 2026-12-21 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** Random classes in deathmatch and the Demoness hotkey in co-op could disconnect you by selecting a missing model. Without PoP, random selection now uses the four original classes. The Demoness hotkey and the debug command that shows the player’s bounding box do nothing. With PoP installed, all five classes remain available. |
 | `7699d58` | 2026-12-21 | Ice archer growl | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, loading a level with Archer Lords could print a warning about a missing ice archer sound. The game now checks for that sound before loading it. |
