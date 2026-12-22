@@ -451,64 +451,99 @@ void SpiderJumpTouch ()
 	}
 }
 
+// [2026-12-22] Komi - A single arc estimate can clear a lip that the spider hits when gravity is applied before each move.
+float SpiderJumpClear (vector start, vector launch)
+{
+	vector stepEnd;
+	float dt, fall, elapsed;
+
+	dt = frametime;
+	if (dt < 0.011)
+		dt = 0.011;  // Bound the first tenth of a second to at most ten sweeps.
+	fall = cvar("sv_gravity") * dt;
+	if (self.gravity)
+		fall *= self.gravity;
+	elapsed = 0;
+	while (elapsed < 0.1)
+	{
+		launch_z -= fall;
+		stepEnd = start + launch * dt;
+		tracearea(start, stepEnd, self.mins, self.maxs, TRUE, self);
+		if (trace_startsolid || trace_fraction < 1)
+			return FALSE;
+		start = stepEnd;
+		elapsed += dt;
+	}
+	return TRUE;
+}
+
+// [2026-12-22] Komi - A partly supported spider can walk off an edge even when walkmove succeeds.
+float SpiderWindupStep (vector stepEnd, float yaw, float stride)
+{
+	tracearea(self.origin, stepEnd, self.mins, self.maxs, FALSE, self);
+	if (trace_startsolid || trace_fraction < 1)
+		return FALSE;
+	tracearea(stepEnd, stepEnd - '0 0 2', self.mins, self.maxs, TRUE, self);
+	if (trace_startsolid || trace_fraction == 1 || trace_plane_normal_z < 0.7)
+		return FALSE;
+	return walkmove(yaw, stride, FALSE);
+}
+
 void SpiderJumpBegin(void) [++ $sjump1..$sjump11]
 {
-	local vector launch, endpos;
-	local float stride;
+	vector launch, stepEnd;
+	float stride;
 
-	if(self.frame==$sjump1)
+	if (self.frame == $sjump1)
 	{
-		if(!CheckJump(FALSE)||self.level<20)
-		{
-			self.think=SpiderRun;
-			self.nextthink=time;
-			return;
-		}
-		else
-			self.last_attack=time;
-	}
-	if(self.frame <= $sjump5)
-	{
-		// CheckJump ran before the four charge steps. Keep room to rise
-		// over a low lip; movetogoal can take a second step or turn aside.
-		stride = 0;
-		if(self.frame < $sjump5)
-		{
-			self.angles_y = self.ideal_yaw = vectoyaw(self.enemy.origin - self.origin);
-			stride = self.speed / 2;
-		}
-		makevectors(self.angles);
-		launch = v_forward * self.level * 12 * self.scale;
-		launch_z = self.level * 10 * self.scale;
-		// Sweep the first tenth of a second, including the proposed stride.
-		endpos = self.origin + v_forward * stride + launch * 0.1;
-		endpos_z -= cvar("sv_gravity") * 0.005;
-		tracearea(self.origin, endpos, self.mins, self.maxs, TRUE, self);
-		if(self.frame < $sjump5)
-		{
-			if(!trace_startsolid && trace_fraction == 1)
-				walkmove(self.angles_y, stride, FALSE);
-			else if(!trace_startsolid && trace_plane_normal_z == 0)
-			{
-				// Already too close even without the stride? Back up half
-				// a body radius while there are still windup frames left.
-				tracearea(self.origin, endpos - v_forward * stride, self.mins, self.maxs, TRUE, self);
-				if(trace_fraction < 1)
-					walkmove(self.angles_y + 180, self.maxs_x / 2, FALSE);
-			}
-			return;
-		}
-		if(trace_startsolid || trace_fraction < 1)
+		if (!CheckJump(FALSE) || self.level < 20)
 		{
 			self.think = SpiderRun;
 			self.nextthink = time;
 			return;
 		}
 		self.last_attack = time;
-		self.touch = SpiderJumpTouch;
-		self.jump_flag = time + 7;
-		self.velocity = launch;
-		self.flags(-)FL_ONGROUND;
+	}
+	if (self.frame <= $sjump5)
+	{
+		if (self.frame < $sjump5)
+			self.angles_y = self.ideal_yaw = vectoyaw(self.enemy.origin - self.origin);
+		makevectors(self.angles);
+		launch = v_forward * self.level * 12 * self.scale;
+		launch_z = self.level * 10 * self.scale;
+
+		// [2026-12-22] Komi - Keep room to rise during the four strides before takeoff (bobberb, Hexenwail #1482).
+		if (self.frame < $sjump5 && (self.flags & FL_ONGROUND))
+		{
+			// [2026-12-22] Komi - On slopes walkmove uses yaw alone, even when the spider tilts to face uphill.
+			makevectors('0 1 0' * self.angles_y);
+			stride = self.speed / 2;
+			stepEnd = self.origin + v_forward * stride;
+			if (SpiderJumpClear(stepEnd, launch))
+				if (SpiderWindupStep(stepEnd, self.angles_y, stride))
+					return;
+			if (SpiderJumpClear(self.origin, launch))
+				return;
+			makevectors('0 1 0' * (self.angles_y + 180));
+			stride = self.maxs_x / 2;
+			stepEnd = self.origin + v_forward * stride;
+			if (SpiderWindupStep(stepEnd, self.angles_y + 180, stride))
+				return;
+		}
+		else if (self.frame == $sjump5 && (self.flags & FL_ONGROUND))
+		{
+			if (SpiderJumpClear(self.origin, launch))
+			{
+				self.last_attack = time;
+				self.touch = SpiderJumpTouch;
+				self.jump_flag = time + 7;
+				self.velocity = launch;
+				self.flags(-)FL_ONGROUND;
+				return;
+			}
+		}
+		self.think = SpiderRun;
+		self.nextthink = time;
 	}
 	else if(self.frame == $sjump11)
 	{
