@@ -191,10 +191,11 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 `pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 98 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 99 game fixes, 9 Raven HCC fixes, 10 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `6b6c38d`, `efb6f33` | 2026-12-22 | Spider jumps | Spiders could step too close to a low obstacle before jumping and hit it on the way up. They now check for room to rise and for footing before stepping forward or backing up. If they can’t clear the obstacle safely, they resume the chase. Thanks to bobberb (Hexenwail) for [reporting the problem](https://github.com/KoMiKoZa/jsHexen2-progs/issues/14) and contributing the takeoff check in [#22](https://github.com/KoMiKoZa/jsHexen2-progs/pull/22). |
 | `d59b88c` | 2026-12-22 | Pestilence’s boar | The boar could miss an obstacle on one side and swerve around empty space on the other. It now checks both sides at the edges of its body. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
 | `d59b88c`, `5740b5c` | 2026-12-22 | Archer attacks | Archers and Archer Lords used the wrong odds when choosing arrows at different ranges. They now fire red and gold arrows, respectively, more often up close. Their chances of firing again stay the same. Ice archers still fire only blue arrows. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
 | `d59b88c` | 2026-12-22 | Imp flight | Imps could slow down on a slight turn across 0° because they treated it as nearly a full circle. They now use the shorter turn to judge how far to fly. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/20). |
