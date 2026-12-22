@@ -235,7 +235,7 @@ entity victim;
 // [2026-12-17] Komi - A removed passenger's slot can be reused before the tornado thinks again.
 float tornado_holding (entity storm, vector center)
 {
-entity victim;
+entity victim, funnel;
 vector offset;
 	victim=storm.enemy;
 	if (!victim)
@@ -247,11 +247,12 @@ vector offset;
 	}
 
 	// [2026-12-17] Komi - Portal mistook the funnel's own lift for an escape and canceled Hexen II's timed hold.
+	funnel=storm.movechain;
 	offset=victim.origin-center;
 	if ((victim.flags2 & FL_TORNATO_SAFE) ||
-		offset_x < storm.mins_x || offset_x > storm.maxs_x ||
-		offset_y < storm.mins_y || offset_y > storm.maxs_y ||
-		offset_z < storm.mins_z || offset_z > storm.maxs_z)
+		offset_x < funnel.mins_x || offset_x > funnel.maxs_x ||
+		offset_y < funnel.mins_y || offset_y > funnel.maxs_y ||
+		offset_z < funnel.mins_z || offset_z > funnel.maxs_z)
 	{
 		victim.flags2(-)FL_TORNATO_SAFE;
 		tornado_release(storm,10,TRUE);
@@ -396,7 +397,8 @@ float pick_up, spread, smart, priority, bestpriority;
 	float let_go;
 		self.velocity=self.velocity*0.5;
 		org=self.origin;
-		if(self.enemy.size_z<self.size_z)
+		// [2026-12-23] Komi - The funnel determines which passengers rise, even after two tornadoes merge.
+		if(self.enemy.size_z<self.movechain.size_z)
 			org_z+=random(10)*self.scale+4*self.scale;
 
 		self.enemy.velocity='0 0 0';
@@ -668,10 +670,6 @@ void funnal_touch (void)
 
 	if(other.classname=="funnal"&&other.scale>=1&&self.scale>=1&&other.scale+self.scale<2.5)
 	{
-//Add random to stall the merging
-		tracearea(self.origin,self.origin,self.mins+other.mins,self.maxs+other.maxs,TRUE,self);
-		if(trace_startsolid || trace_allsolid || trace_fraction<1)
-			return;
 		self.goalentity=other;
 		self.touch=other.touch=SUB_Null;
 		if(other.controller!=self.controller)
