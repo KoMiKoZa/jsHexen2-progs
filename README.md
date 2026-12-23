@@ -233,10 +233,15 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 `pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 103 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 108 game fixes, 9 Raven HCC fixes, 16 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `95e206b`, `768858b` | 2026-12-23 | Stone of Summoning | The summoned Imp Lord used to hover in your way. Between fights it tries to follow behind one shoulder and moves aside when you turn toward it. It stays solid and can still get in the way in tight spaces. |
+| `768a228` | 2026-12-23 | Archer impact sounds | Low arrow hits could sound muffled with Wall Occlusion on because the spark animation placed the sound below the floor. The impact now plays where the arrow struck. |
+| `89e18b8` | 2026-12-23 | Imp ice shards | Ice shards scatter a few chips against hard surfaces and leave a brief puff of frost on flesh. This also applies to the Imp Lord’s ice volleys. |
+| `c43cd7c` | 2026-12-23 | Mummy arrows | Mummies now fire gold arrows in both firing poses. They keep their fire circle on impact. Arrows already in flight in older saves keep their green skin. |
+| `ac900a5` | 2026-12-23 | Assassin grenades | Grenades and cluster charges could randomly produce a small flash. They now use the larger blast in midair and leave a brief patch of fire when they go off on the ground. The flames add no damage. |
 | `5fd65ea`, `4e79ec3` | 2026-12-23 | Ice Mace impacts | A puff of frost marks where a creature absorbs the Crusader’s ice shot. Only shots that break spray shards. Damage and freeze buildup stay the same, and hits on frozen targets keep their metallic ping. |
 | `6de671a`, `9bad970`, `6a7d675` | 2026-12-22 | Crusader spells and walls | The Crusader’s Ice Storm could hurt enemies through a thin wall, and a tornado cast against a wall could pick up a monster on the other side. Ice Storm now checks for cover before dealing area damage. Tornadoes check for room at launch and for walls before grabbing or shoving a target, with Smart Tornado Targeting on or off. Storms already active in an older save keep their original collision bounds. Thanks to [Mathuzzz](https://github.com/hexenwail/hexenwail/issues/1576) for the report and [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/issues/21) for contributing the [Hexenwail collision checks](https://github.com/hexenwail/hexenwail/pull/1578) in [#23](https://github.com/KoMiKoZa/jsHexen2-progs/pull/23). |
 | `6b6c38d`, `efb6f33` | 2026-12-22 | Spider jumps | Spiders could step too close to a low obstacle before jumping and hit it on the way up. They now check for room to rise and for footing before stepping forward or backing up. If they can’t clear the obstacle safely, they resume the chase. Thanks to bobberb (Hexenwail) for [reporting the problem](https://github.com/KoMiKoZa/jsHexen2-progs/issues/14) and contributing the takeoff check in [#22](https://github.com/KoMiKoZa/jsHexen2-progs/pull/22). |
