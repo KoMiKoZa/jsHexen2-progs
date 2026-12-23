@@ -588,8 +588,10 @@ void mummymissile (void)
 		if (self.frame == $shoota6)
 		{
 			makevectors(self.angles);
-			Create_Missile(self,self.origin + v_forward*14 - v_right * 9 + v_up * 25, 
-				self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","green_arrow",0,1000,mummissile_touch);
+			Create_Missile(self,self.origin + v_forward*14 - v_right * 9 + v_up * 25,
+				self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","gold_arrow",2,1000,mummissile_touch);
+			newmis.drawflags(+)MLS_ABSLIGHT;
+			newmis.abslight=0.5;
 		}
 
 		if (self.frame == $shoota12)
@@ -619,8 +621,10 @@ void mummymissile (void)
 		if (self.frame == $shootb6)
 		{
 			makevectors(self.angles);
-			Create_Missile(self,self.origin + v_forward*14 + v_right * 11 + v_up * 40, 
-				self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","green_arrow",0,1000,mummissile_touch);
+			Create_Missile(self,self.origin + v_forward*14 + v_right * 11 + v_up * 40,
+				self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","gold_arrow",2,1000,mummissile_touch);
+			newmis.drawflags(+)MLS_ABSLIGHT;
+			newmis.abslight=0.5;
 		}
 
 		if (self.frame == $shootb12)
