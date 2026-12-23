@@ -1300,10 +1300,23 @@ vector destiny,org;
 	return TRUE;
 }
 
+// [2026-12-23] Komi - Slide along a blocked wall or retreat down a passage too low to fly over the player.
+void imp_follow_step (vector stride, float yield_lane)
+{
+	if(movestep(stride_x,stride_y,stride_z,TRUE))
+		return;
+	stride=stride-trace_plane_normal*(stride*trace_plane_normal);
+	if(vlen(stride)>1)
+		if(movestep(stride_x,stride_y,stride_z,FALSE))
+			return;
+	if(yield_lane)
+		movestep(v_forward_x*16,v_forward_y*16,0,FALSE);
+}
+
 // [2026-12-23] Komi - A summoned Imp needs room to circle the player after a turn without crossing the player's path.
 float imp_follow_controller ()
 {
-vector offset, shoulder, stride;
+vector offset, shoulder, stride, center;
 float side, forward_gap;
 	if(!IsSummonedImp(self) || self.enemy!=self.controller || self.controller.classname!="player" || self.attack_state!=AS_STRAIGHT)
 		return FALSE;
@@ -1323,6 +1336,19 @@ float side, forward_gap;
 	if(side<0)
 		shoulder=v_right*(-88);
 
+	// [2026-12-23] Komi - Switch shoulders only when a wall blocks this side and the other side has room for the Imp.
+	if(forward_gap>0 && fabs(side)<76)
+	{
+		center=self.origin-v_right*side;
+		traceline(center,center+shoulder*1.3,TRUE,self);
+		if(trace_fraction<1)
+		{
+			traceline(center,center-shoulder*1.3,TRUE,self);
+			if(trace_fraction==1)
+				shoulder=shoulder*(-1);
+		}
+	}
+
 	stride=shoulder-v_forward*112+'0 0 64'-offset;
 	if(forward_gap>-76 && fabs(side)<76)
 	{
@@ -1334,12 +1360,8 @@ float side, forward_gap;
 	self.velocity='0 0 0';
 	if(vlen(stride)>16)
 		stride=normalize(stride)*16;
-	if(vlen(stride)>1 && !movestep(stride_x,stride_y,stride_z,TRUE))
-	{
-		stride=stride-trace_plane_normal*(stride*trace_plane_normal);
-		if((vlen(stride)<1 || !movestep(stride_x,stride_y,stride_z,FALSE)) && forward_gap>0 && fabs(side)<76)
-			movestep(v_forward_x*16,v_forward_y*16,0,FALSE);
-	}
+	if(vlen(stride)>1)
+		imp_follow_step(stride, forward_gap>0 && fabs(side)<76);
 	self.think=imp_hover;
 	thinktime self : 0.1;
 	MonsterCheckContents();
