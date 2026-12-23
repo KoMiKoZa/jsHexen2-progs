@@ -1300,6 +1300,52 @@ vector destiny,org;
 	return TRUE;
 }
 
+// [2026-12-23] Komi - A summoned Imp needs room to circle the player after a turn without crossing the player's path.
+float imp_follow_controller ()
+{
+vector offset, shoulder, stride;
+float side, forward_gap;
+	if(!IsSummonedImp(self) || self.enemy!=self.controller || self.controller.classname!="player" || self.attack_state!=AS_STRAIGHT)
+		return FALSE;
+
+	offset=self.origin-self.controller.origin;
+	if(vlen(offset)>320)
+		return FALSE;
+	traceline(self.origin,self.controller.origin+self.controller.view_ofs,TRUE,self);
+	if(trace_fraction<1)
+		return FALSE;
+
+	ai_face();
+	makevectors('0 1 0'*self.controller.v_angle_y);
+	side=offset*v_right;
+	forward_gap=offset*v_forward;
+	shoulder=v_right*88;
+	if(side<0)
+		shoulder=v_right*(-88);
+
+	stride=shoulder-v_forward*112+'0 0 64'-offset;
+	if(forward_gap>-76 && fabs(side)<76)
+	{
+		// [2026-12-23] Komi - Clear the lane sideways first and climb above the player if the walls are too close.
+		if(forward_gap>0 && offset_z<96)
+			stride=shoulder-v_right*side;
+		stride_z=100-offset_z;
+	}
+	self.velocity='0 0 0';
+	if(vlen(stride)>16)
+		stride=normalize(stride)*16;
+	if(vlen(stride)>1 && !movestep(stride_x,stride_y,stride_z,TRUE))
+	{
+		stride=stride-trace_plane_normal*(stride*trace_plane_normal);
+		if((vlen(stride)<1 || !movestep(stride_x,stride_y,stride_z,FALSE)) && forward_gap>0 && fabs(side)<76)
+			movestep(v_forward_x*16,v_forward_y*16,0,FALSE);
+	}
+	self.think=imp_hover;
+	thinktime self : 0.1;
+	MonsterCheckContents();
+	return TRUE;
+}
+
 void imp_hover () [++ $impfly1 .. $impfly20]
 {
 float too_close;
@@ -1329,6 +1375,9 @@ float too_close;
 	if(!self.enemy||(self.enemy==self.controller&&self.skin==3))
 		if(imp_find_target())
 			return;
+
+	if(imp_follow_controller())
+		return;
 
 	if(self.enemy)
 	{
@@ -1557,6 +1606,8 @@ void imp_fly () [++ $impfly1 .. $impfly20]
 			return;
 		}
 
+	if(imp_follow_controller())
+		return;
 	imp_move();
 
 	if(imp_check_defense())
