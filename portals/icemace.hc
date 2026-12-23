@@ -192,6 +192,9 @@ void() FreezeTouch=
 		starteffect(CE_ICE_HIT,self.origin-self.movedir*8);
     if(other.takedamage&&other.health&&other.frozen<=0&&other.thingtype==THINGTYPE_FLESH)//FIXME: Thingtype_flesh only
 	{
+		// [2026-12-23] Komi - A shot absorbed by flesh gives off a brief puff of frost without breaking into shards.
+		if (self.model == "models/iceshot1.mdl")
+			CreateWhiteSmoke(self.origin-self.movedir*4,'0 0 1',HX_FRAME_TIME*0.5);
 	    sound (self, CHAN_BODY, "crusader/icehit.wav", 1, ATTN_NORM);
 		if(other.frozen<=0)
 		{
