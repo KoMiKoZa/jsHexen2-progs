@@ -230,8 +230,9 @@ void archer_arrow_touch(void)
 
 	T_Damage (other, self, self.owner, damg );
 
-	self.origin = self.origin - 8 * normalize(self.velocity) - '0 0 40';
+	// [2026-12-23] Komi - Play the impact at contact because the spark sprite offset can place the sound under the floor.
 	sound (self, CHAN_WEAPON, "weapons/explode.wav", 1, ATTN_NORM);
+	self.origin = self.origin - 8 * normalize(self.velocity) - '0 0 40';
 
 	if (self.classname == "gold_arrow")
 		CreateSpark (self.origin); 
