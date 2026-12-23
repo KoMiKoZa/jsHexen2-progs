@@ -165,8 +165,12 @@ entity oself;
 
 void FreezeDie()
 {
-	particleexplosion(self.origin,14,10,10);
-	particle2(self.origin,'-10 -10 -10','10 10 10',145,14,5);
+	// [2026-12-23] Komi - A creature absorbs the mace shot. Yakmen share this callback and keep their snow burst.
+	if (self.model != "models/iceshot1.mdl")
+	{
+		particleexplosion(self.origin,14,10,10);
+		particle2(self.origin,'-10 -10 -10','10 10 10',145,14,5);
+	}
 	if(self.movechain!=world)
 		remove(self.movechain);
 	remove(self);
@@ -184,7 +188,8 @@ void() FreezeTouch=
 	if(other==self.owner)
 		return;
 
-	starteffect(CE_ICE_HIT,self.origin-self.movedir*8);
+	if (self.model != "models/iceshot1.mdl")
+		starteffect(CE_ICE_HIT,self.origin-self.movedir*8);
     if(other.takedamage&&other.health&&other.frozen<=0&&other.thingtype==THINGTYPE_FLESH)//FIXME: Thingtype_flesh only
 	{
 	    sound (self, CHAN_BODY, "crusader/icehit.wav", 1, ATTN_NORM);
@@ -215,6 +220,8 @@ void() FreezeTouch=
 	}
 	else if(other.frozen<=0)
 	{
+		if (self.model == "models/iceshot1.mdl")
+			starteffect(CE_ICE_HIT,self.origin-self.movedir*8);
 	    sound (self, CHAN_BODY, "crusader/icewall.wav", 1, ATTN_NORM);
 		T_RadiusDamage(self,self.owner,30,self.owner);
 		self.touch=SUB_Null;
