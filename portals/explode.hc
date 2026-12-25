@@ -157,9 +157,9 @@ float nummeteorites;
 		if(deathmatch||coop)
 		{
 			if(self.classname=="acidblob")
-				starteffect(CE_CHUNK, self.origin, THINGTYPE_ACID,'0 0 600', nummeteorites);
+				MultiplayerChunks(self.origin, THINGTYPE_ACID,'0 0 600', nummeteorites);
 			else
-				starteffect(CE_CHUNK, self.origin, THINGTYPE_METEOR,'0 0 600', nummeteorites);
+				MultiplayerChunks(self.origin, THINGTYPE_METEOR,'0 0 600', nummeteorites);
 		}
 		else while(nummeteorites>0)
 		{

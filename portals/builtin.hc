@@ -138,12 +138,6 @@ float RewindFrame(float start, float end) : 65;
 
 void setclass(entity e, float value) : 66;
 
-float movetogoal(float step) : 67;
-// [2026-12-17] Komi - Pass world to finish a detour without tracking an enemy hidden behind cover.
-float pursue_enemy(float step, entity pursuit_target) : 67;
-// [2026-12-17] Komi - Only engines reporting pr_flymovement accept a flight destination as the third argument.
-float fly_toward(float step, entity opponent, vector destination) : 67;
-
 // For files in demo and retail version.
 string precache_file(string s) : 68;
 
@@ -222,15 +216,3 @@ vector v_factorrange(vector start, vector end) : 95;
 string precache_sound3(string s) : 96;
 string precache_model3(string s) : 97;
 string precache_file3(string s) : 98;
-
-void matchAngleToSlope(vector slope, entity who) : 99;
-
-void updateInfoPlaque(float text_id, float mode) : 100;
-
-// Model and sound requests depend on the target in edition.hc.
-string precache_file4(string s) : 103;
-
-void doWhiteFlash(void) : 104;
-
-void updateSoundPos(entity e, float chan) : 105;
-void stopSound(entity e, float chan) : 106;

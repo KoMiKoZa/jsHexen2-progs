@@ -68,7 +68,7 @@ void camera_track ()
 	{
 		self.angles = new_angles;
 		msg_entity = self.trigger_field;                        
-		WriteByte (MSG_ONE, SVC_SETANGLESINTER);//change to interpolation 
+		WriteByte (MSG_ONE, CameraAngleMessage());
 		if(self.classname=="camera_remote")
 			WriteAngle(MSG_ONE, 360-self.angles_x);
 		else

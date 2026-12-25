@@ -27,8 +27,6 @@ void AwardExperience(entity ToEnt, entity FromEnt, float Amount);
 void() SetModelAndThinks;
 void stats_NewPlayer(entity e);
 
-//void()shock_think;
-//void(vector org)spawnshockball;
 void(entity light_targ)lightstyle_change;
 void(entity targ, entity attacker,entity inflictor,float damage) Killed;
 

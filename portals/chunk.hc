@@ -123,7 +123,7 @@ entity chunk;
 			t_type=THINGTYPE_GREENFLESH;
 		else
 			t_type=loser.thingtype;
-		starteffect(CE_CHUNK, org, t_type, dir, chunk_count);
+		MultiplayerChunks(org, t_type, dir, chunk_count);
 	}
 	else while(chunk_count)
 	{
@@ -217,7 +217,7 @@ void CreateModelChunks (vector space,float scalemod, float numChunks)
 			t_type=THINGTYPE_GREENFLESH;
 		else
 			t_type=self.thingtype;
-		starteffect(CE_CHUNK, org, t_type, chunk_vel, numChunks);
+		MultiplayerChunks(org, t_type, chunk_vel, numChunks);
 		return;
 	}
 

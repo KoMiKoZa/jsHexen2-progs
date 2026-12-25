@@ -2,9 +2,11 @@ void ice_melt (void)
 {
 	self.scale -= 0.05;
 	if (self.scale<=0.05)
+	{
 		remove(self);
-	else
-		self.think=ice_melt;
+		return;
+	}
+	self.think=ice_melt;
 	thinktime self : 0.05;
 }
 
@@ -112,8 +114,7 @@ float chunk_size;
 void shatter ()
 {
 vector dir,org;
-//vector spin;
-//float numshards;
+vector spin;
 float maxshards,rng,thngtyp;
 string type;
 	if(self.movechain!=world&&!self.movechain.flags&FL_CLIENT)
@@ -149,14 +150,14 @@ string type;
 		type="pebbles";
 		thngtyp=THINGTYPE_GREYSTONE;
 	}
-//	if(deathmatch||coop)
-//	{
+	if (ClientSideChunks)
+	{
 		dir_x=random(0-rng,rng);
 		dir_y=random(0-rng,rng);
 		dir_z=random(0-rng,rng);
 		starteffect(CE_CHUNK, org, thngtyp, dir, maxshards);
-/*	}
-	else while(numshards<maxshards)
+	}
+	else while (maxshards > 0)
 	{
 		dir_x=random(0-rng,rng);
 		dir_y=random(0-rng,rng);
@@ -165,9 +166,8 @@ string type;
 		spin_y=random(300,-300);
 		spin_z=random(300,-300);
 		throw_shard(org,dir,spin,type,self.size);
-		numshards+=1;
+		maxshards -= 1;
 	}
-*/
 	if(self.classname!="player")	
 		remove(self);
 }

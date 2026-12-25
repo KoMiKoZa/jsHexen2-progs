@@ -6,10 +6,12 @@
 ../portals/progs.dat
 
 global.hc
+game_globals.hc
 entity.hc
 constant.hc
 builtin.hc
 edition.hc
+builtin_112.hc
 edition_player.hc
 proto.hc
 

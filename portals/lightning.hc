@@ -31,33 +31,6 @@ void smolder (vector org)
 	thinktime newmis : 0;
 }
 
-/*
-void shock_think()
-{
-	if (self.skin ==0)
-		self.skin = 1;
-	else
-		self.skin = 0;
-	self.scale-=0.1;
-
-	thinktime self : 0.05;
-	if(time>self.lifetime||self.scale<=0.1)
-		remove(self);
-}
-
-void spawnshockball (vector org)
-{
-	newmis=spawn();
-	newmis.drawflags(+)MLS_TORCH;
-	setmodel (newmis, "models/vorpshok.mdl");
-	setorigin(newmis, org);
-	newmis.lifetime=time+1;
-	newmis.angles_z=90;
-	newmis.think=shock_think;
-	thinktime newmis : 0;
-	newmis.scale=2.5;
-}
-*/
 
 /*
 =================
@@ -114,8 +87,7 @@ vector loser_org;
 
 	particle (trace_endpos, '0 0 100', 225, damage*4);
 	if(type=="lightning")
-//		spawnshockball((trace_ent.absmax+trace_ent.absmin)*0.5);
-		starteffect(CE_LSHOCK,(trace_ent.absmax+trace_ent.absmin)*0.5);
+		spawnshockball((trace_ent.absmax+trace_ent.absmin)*0.5);
 	loser_org=trace_ent.origin;
     T_Damage (trace_ent, from, from, damage);
 	if(trace_ent.health<=0)

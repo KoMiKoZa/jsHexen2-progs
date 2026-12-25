@@ -6,3 +6,4 @@ nhcc.log
 files.dat
 progdefs.h
 /build/
+__pycache__/

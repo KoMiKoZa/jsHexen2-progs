@@ -519,8 +519,7 @@ entity lastleader,newking;
 		sound (world, CHAN_BODY, "misc/comm.wav", 1, ATTN_NONE);
 		bprint(newking.netname);
 		bprint(" is the NEW King of the Hill!\n");
-		WriteByte(MSG_ALL, SVC_UPDATE_KINGOFHILL);
-		WriteEntity (MSG_ALL, newking);
+		AnnounceKing(newking);
 	}
 	respawn ();
 };
@@ -2502,8 +2501,7 @@ entity lastleader,newking;
 			sound (world, CHAN_BODY, "misc/comm.wav", 1, ATTN_NONE);
 			bprint(newking.netname);
 			bprint(" is the NEW King of the Hill!\n");
-			WriteByte(MSG_ALL, SVC_UPDATE_KINGOFHILL);
-			WriteEntity (MSG_ALL, newking);
+			AnnounceKing(newking);
 		}
 	}
 	GibPlayer();

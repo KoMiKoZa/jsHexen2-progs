@@ -232,8 +232,7 @@ entity lastleader,newking;
 				sound (world, CHAN_BODY, "misc/comm.wav", 1, ATTN_NONE);
 				bprint(newking.netname);
 				bprint(" is the NEW King of the Hill!\n");
-				WriteByte(MSG_ALL, SVC_UPDATE_KINGOFHILL);
-				WriteEntity (MSG_ALL, newking);
+				AnnounceKing(newking);
 			}
 		}
 	}
@@ -1157,8 +1156,7 @@ entity holdent,lastleader,newking;
 				sound (world, CHAN_BODY, "misc/comm.wav", 1, ATTN_NONE);
 				bprint(newking.netname);
 				bprint(" is the NEW King of the Hill!\n");
-				WriteByte(MSG_ALL, SVC_UPDATE_KINGOFHILL);
-				WriteEntity (MSG_ALL, newking);
+				AnnounceKing(newking);
 			}
 		}
 		if(self.classname!="player")
@@ -1364,8 +1362,7 @@ vector	org;
 					if (points > 0)
 					{
 						head.deathtype="zap";
-//						spawnshockball((head.absmax+head.absmin)*0.5);
-						starteffect(CE_LSHOCK,(head.absmax+head.absmin)*0.5);
+						spawnshockball((head.absmax+head.absmin)*0.5);
 						T_Damage (head, inflictor, attacker, points);
 //Bubbles if dead?
                     }

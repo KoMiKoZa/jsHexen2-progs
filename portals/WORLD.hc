@@ -192,7 +192,7 @@ void() worldspawn =
 
 	// After a rejected Demoness restore, the host may still report class 5 on the next map.
 	// The saved player model can belong to any of the four original classes.
-	if (deathmatch || coop || (cl_playerclass == CLASS_SUCCUBUS && NoPortals()))
+	if (PrecacheAllPlayers())
 	{
 		if (!deathmatch && !coop)
 			cl_playerclass = CLASS_PALADIN;

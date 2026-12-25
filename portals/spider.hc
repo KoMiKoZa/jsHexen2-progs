@@ -743,9 +743,6 @@ vector extent, center;
 	setorigin(self, feet);
 }
 
-// [2026-12-17] Komi - A surface query returns travel direction, crouch position, supporting normal and estimated time. A jump has no normal and returns launch velocity in trace_endpos.
-vector spider_path (float mode, float stride, vector start, vector surface, vector along) : 411;
-
 // [2026-12-17] Komi - Some ambushes start partly inside the wall. Find the actual face from Raven's outward sight point first.
 void SpiderSurfaceRun ();
 float spider_grip (void)
