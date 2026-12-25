@@ -1300,7 +1300,8 @@ void BagListCheck (void)
 	if (self.scalerate > time && self.scalerate <= time + 0.2)
 		return;
 	self.scalerate = time + 0.2;
-	if (!cvar ("jsp_baglist"))
+	// [2026-12-25] Komi - Only send centerprint commands when all connected clients understand them.
+	if (!cvar ("jsp_baglist") || !cvar ("pr_clienttext"))
 		return;
 	if (!(self.flags & FL_CLIENT) || self.health <= 0 || self.model == "models/sheep.mdl")
 		return;

@@ -682,11 +682,7 @@ void Polymorph (entity loser)
 	}
 	else
 	{
-//Stop all auto-looping sounds on removed monster
-		stopSound(loser,0);
-		/*sound(loser,CHAN_BODY,"misc/null.wav",1,ATTN_NONE);
-		sound(loser,CHAN_WEAPON,"misc/null.wav",1,ATTN_NONE);
-		sound(loser,CHAN_ITEM,"misc/null.wav",1,ATTN_NONE);*/
+		StopPolymorphSounds(loser);
 		newmis=spawn();
 		setorigin(newmis,loser.origin);
 

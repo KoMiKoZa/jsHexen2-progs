@@ -355,11 +355,9 @@ void PlayerAdvanceLevel(float NewLevel)
 	self.level = NewLevel;
 	Diff = self.level - OldLevel;
 
-	// [2026-11-16] jsH2+ [JSH2 REDESIGN] jsp_levelup: LevelUpText replaces Raven's prints below. It is
-	// built from jsHexen2 client commands, so it needs protocol 2026, where every client is jsHexen2 (the
-	// cvar, while the engine fixes the protocol when a map starts: change sv_protocol before the map).
+	// [2026-12-25] Komi - Keep Raven's level messages when the current map admits older clients.
 	msg = cvar ("jsp_levelup");
-	if ((cvar ("sv_protocol") != 2026) || !(self.flags & FL_CLIENT) ||
+	if (!cvar ("pr_clienttext") || !(self.flags & FL_CLIENT) ||
 		(self.playerclass < CLASS_PALADIN) || (self.playerclass > CLASS_SUCCUBUS))
 		msg = FALSE;
 	StartLevel = OldLevel;

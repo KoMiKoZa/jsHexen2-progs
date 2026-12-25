@@ -143,3 +143,10 @@ void spawnshockball (vector org)
 	thinktime shock : 0;
 	shock.scale=2.5;
 }
+
+void StopPolymorphSounds(entity monster)
+{
+	// Stop wing and attack loops on the monster before its entity is removed.
+	stopSound(monster, CHAN_BODY);
+	stopSound(monster, CHAN_WEAPON);
+}

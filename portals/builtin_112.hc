@@ -5,7 +5,15 @@ float pursue_enemy(float step, entity pursuit_target) : 67;
 float fly_toward(float step, entity opponent, vector destination) : 67;
 
 // [2026-12-17] Komi - A surface query returns travel direction, crouch position, supporting normal and estimated time. A jump has no normal and returns launch velocity in trace_endpos.
-vector spider_path (float mode, float stride, vector start, vector surface, vector along) : 411;
+vector SpiderPathQuery (float mode, float stride, vector start, vector surface, vector along) : 411;
+
+// [2026-12-25] Komi - A port can support ground pursuit without implementing spider queries.
+vector spider_path (float mode, float stride, vector start, vector surface, vector along)
+{
+	if (!cvar("pr_spiderpath"))
+		return '0 0 0';
+	return SpiderPathQuery(mode, stride, start, surface, along);
+}
 
 void matchAngleToSlope(vector slope, entity who) : 99;
 
@@ -45,4 +53,9 @@ void MultiplayerChunks(vector org, float material, vector dir, float amount)
 void spawnshockball(vector org)
 {
 	starteffect(CE_LSHOCK, org);
+}
+
+void StopPolymorphSounds(entity monster)
+{
+	stopSound(monster, 0);
 }
