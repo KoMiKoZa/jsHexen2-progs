@@ -574,7 +574,7 @@ string jsp_goldarrows (void)
 	return "Gold Mummy Arrows|Mummies fire bright gold arrows so you can tell their shots from green archer arrows. Turn this off for the original green arrows.";
 }
 
-// [2026-12-23] Komi - [JSH2 REDESIGN] Keep both firing poses on the same arrow skin and lighting.
+// [2026-12-25] Komi - [JSH2 REDESIGN] Keep both firing poses on the same arrow skin and lighting.
 void mummy_fire_arrow (vector start)
 {
 	if (cvar("jsp_goldarrows"))
