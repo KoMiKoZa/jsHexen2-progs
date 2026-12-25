@@ -6,12 +6,13 @@
 ![Progs](https://img.shields.io/badge/progs-1.0.0--dev-orange.svg)
 ![Base](https://img.shields.io/badge/base-Raven_v1.12a-8B0000.svg)
 
-The game code (`progs.dat`) of jsHexen2, a Hexen II source port: HexenC source based on Raven's
-final released source for Portal of Praevus (v1.12a). The fixes are designed for engines that run
-Portal of Praevus game code. The optional redesigns need jsHexen2.
+jsHexen2 Progs is the game code (`progs.dat`) for Hexen II and Portal of Praevus.
+All three builds share Raven's final HexenC source for Portal of Praevus (v1.12a).
+The optional redesigns need jsHexen2.
 
-The standard build runs both campaigns. For Hammer of Thyrion with only the original
-Hexen II installed, use the [base build](#building). Both come from the same source.
+The standard build runs both campaigns. With only the original game installed,
+use `base` for Hammer of Thyrion or the experimental `base111` for Raven's GLHexen II
+v1.11. See [Building](#building) for the file to use with each engine.
 
 Most changes fix crashes, blocked progression and other bugs in Raven's code. Some fixes
 change how the game plays, such as each class's armor values. A few changes are optional
@@ -240,7 +241,7 @@ PoP is missing through `pr_noportals`. The base build skips expansion assets on 
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
-| `e9bd2f7`, `e0a9e6c` | 2026-12-25 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** Hammer of Thyrion could stop loading a level because an expansion model was missing. The base build keeps the original game's models and sounds and skips expansion files. Without PoP, random classes stay within the original four, a leftover Demoness selection no longer carries into the next map, and the Demoness hotkey and bounding box command are disabled. |
+| `6718fee`, `3a761de`, `e9bd2f7`, `e0a9e6c` | 2026-12-25 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** The original GLHexen II v1.11 could reject expansion game code before a level started. The experimental `base111` build uses the original engine's format and supplies both files so the fixes stay active on maps that load `progs2.dat`. Hammer of Thyrion could stop loading a level because an expansion model was missing. The base build keeps the original game's models and sounds and skips expansion files. Without PoP, random classes stay within the original four, a leftover Demoness selection no longer carries into the next map, and the Demoness hotkey and bounding box command are disabled. |
 | `4e56374`, `95e206b`, `768858b` | 2026-12-25 | Stone of Summoning | **[JSH2 REDESIGN]** The summoned Imp Lord could hover in your way. With Advanced Monster Movement on, it tries to follow behind one shoulder between fights and move aside when you turn toward it. Off restores its original follow behavior. It stays solid either way and can still block you in tight spaces. |
 | `4e56374`, `c43cd7c` | 2026-12-25 | Gold Mummy Arrows | **[JSH2 REDESIGN]** Mummies fire bright gold arrows in both poses. Turn off `jsp_goldarrows` for the original green arrows. The fire circle on impact stays the same. Arrows already in flight keep their color, including when you load a save. |
 | `768a228` | 2026-12-23 | Archer impact sounds | Low arrow hits could sound muffled with Wall Occlusion on because the spark animation placed the sound below the floor. The impact now plays where the arrow struck. |
@@ -392,19 +393,28 @@ PoP is missing through `pr_noportals`. The base build skips expansion assets on 
 
 Use [jsHexen2-hcc 1.0.7](https://github.com/KoMiKoZa/jsHexen2-hcc/releases) and Python 3 with the Windows `py` launcher.
 From the repository root on Windows, run `.\build-all.bat --hcc "C:\path\to\hcc.exe"`.
-Omit `--hcc` if `hcc.exe` is on your PATH. To build just one file, use `build-standard.bat`
-or `build-base.bat` with the same options.
+Omit `--hcc` if `hcc.exe` is on your PATH. To build one target, use
+`build-standard.bat`, `build-base.bat` or `build-base111.bat` with the same options.
 
-| Engine and game data | File to use |
+| Engine and game data | What to install |
 |---|---|
 | jsHexen2 with or without PoP | `build/standard/progs.dat` |
 | Hammer of Thyrion with PoP mounted, even for the original campaign | `build/standard/progs.dat` |
 | Hammer of Thyrion with only the full original game (DATA1) mounted | `build/base/progs.dat` |
+| Original GLHexen II v1.11 with full DATA1 (experimental) | Both `progs.dat` and `progs2.dat` from `build/base111/` |
 
 For Hammer of Thyrion, copy the file to its own mod folder next to `data1`. For example,
 use `base/progs.dat` with `h2.exe -game base` or `standard/progs.dat` with
-`h2.exe -portals -game standard`. Keep saves separate. The base build still requires
-an engine that understands Raven's v1.12a game code. Custom maps can require PoP assets.
+`h2.exe -portals -game standard`. The `base` build requires an engine that understands
+v1.12a game code. Custom maps can require PoP assets.
+
+For the original Steam client, copy the whole `build/base111` folder next to `data1`
+and launch `glh2.exe -game base111`. **Keep both files.** Five campaign maps load
+`progs2.dat` and can silently switch back to Raven's code if it's missing.
+Keep saves separate for each build.
+
+On v1.11, moving sounds stay where they started, leader changes appear in chat
+and multiplayer debris uses particles. Audio playback and multiplayer still need testing.
 
 Running `hcc` directly in `portals/` still builds the standard `portals/progs.dat`.
 Keep temporary sharing enabled. To check the base asset list against both campaigns,
