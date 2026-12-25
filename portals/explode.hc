@@ -111,9 +111,7 @@ entity ignore;
 	self.takedamage=DAMAGE_NO;	// [2026-10-15] jsH2+ see MultiExplode
 	T_RadiusDamage (self, self.owner, self.dmg, ignore);
 
-	// [2026-12-23] Komi - Raven's HCC evaluates both sides of &&, so keep the random draw for every caller to preserve later rolls.
-	random();
-	if(self.classname=="minigrenade")
+	if(self.classname=="minigrenade"&&random()<0.5)
 		BecomeExplosion(FALSE);
 	else if(self.classname=="flaming arrow")
 	{

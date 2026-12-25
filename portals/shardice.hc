@@ -35,12 +35,6 @@ float	damg;
 	else
 		damg = random(5,10);
 	
-	// [2026-12-23] Komi - A volley needs just a few chips per shard on stone and a short puff where flesh absorbs the hit.
-	if (other.health > 0 && other.takedamage && other.thingtype == THINGTYPE_FLESH && other.frozen <= 0)
-		CreateWhiteSmoke(normalize(self.velocity) * -4 + self.origin, '0 0 1', HX_FRAME_TIME * 0.5);
-	else
-		particle2(normalize(self.velocity) * -6 + self.origin, '-32 -32 45', '32 32 80', 145, 14, 5);
-
 	if(other.health<=damg&&other.thingtype==THINGTYPE_FLESH&&random()<0.1)
 		SnowJob(other,self);
 	else if (other.health)
