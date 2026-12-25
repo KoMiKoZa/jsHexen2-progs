@@ -35,8 +35,7 @@ Version **1.0.0** is still in development. The [changelog](CHANGELOG.md) covers 
 
 ## What changes in the game?
 
-The original Hexen II has plenty of bugs and unfinished features. Both the engine and Progs address them.
-Here are five fixes in Progs.
+The original Hexen II has plenty of bugs and unfinished features. Both the engine and Progs try to address them. For example:
 
 - The Crusader’s Ice Mace no longer skips shots when you hold down fire.
 - Backpacks that contain only mana or instant health no longer disappear as soon as they drop.
