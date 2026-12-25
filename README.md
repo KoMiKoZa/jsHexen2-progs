@@ -236,7 +236,7 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 `pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
 
 <details open>
-<summary><h3>1.0.0 (in development): 103 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 109 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
