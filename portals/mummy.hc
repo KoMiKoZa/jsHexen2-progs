@@ -569,6 +569,24 @@ void lordmummymissile (void)
 
 }
 
+string jsp_goldarrows (void)
+{
+	return "Gold Mummy Arrows|Mummies fire bright gold arrows so you can tell their shots from green archer arrows. Turn this off for the original green arrows.";
+}
+
+// [2026-12-25] Komi - [JSH2 REDESIGN] Keep both firing poses on the same arrow skin and lighting.
+void mummy_fire_arrow (vector start)
+{
+	if (cvar("jsp_goldarrows"))
+	{
+		Create_Missile(self,start,self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","gold_arrow",2,1000,mummissile_touch);
+		newmis.drawflags(+)MLS_ABSLIGHT;
+		newmis.abslight=0.5;
+	}
+	else
+		Create_Missile(self,start,self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","green_arrow",0,1000,mummissile_touch);
+}
+
 void mummymissile (void)
 {
 	float result,chance;
@@ -588,10 +606,7 @@ void mummymissile (void)
 		if (self.frame == $shoota6)
 		{
 			makevectors(self.angles);
-			Create_Missile(self,self.origin + v_forward*14 - v_right * 9 + v_up * 25,
-				self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","gold_arrow",2,1000,mummissile_touch);
-			newmis.drawflags(+)MLS_ABSLIGHT;
-			newmis.abslight=0.5;
+			mummy_fire_arrow(self.origin + v_forward*14 - v_right * 9 + v_up * 25);
 		}
 
 		if (self.frame == $shoota12)
@@ -621,10 +636,7 @@ void mummymissile (void)
 		if (self.frame == $shootb6)
 		{
 			makevectors(self.angles);
-			Create_Missile(self,self.origin + v_forward*14 + v_right * 11 + v_up * 40,
-				self.enemy.origin+self.enemy.view_ofs,"models/akarrow.mdl","gold_arrow",2,1000,mummissile_touch);
-			newmis.drawflags(+)MLS_ABSLIGHT;
-			newmis.abslight=0.5;
+			mummy_fire_arrow(self.origin + v_forward*14 + v_right * 11 + v_up * 40);
 		}
 
 		if (self.frame == $shootb12)

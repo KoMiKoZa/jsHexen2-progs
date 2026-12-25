@@ -1313,12 +1313,13 @@ void imp_follow_step (vector stride, float yield_lane)
 		movestep(v_forward_x*16,v_forward_y*16,0,FALSE);
 }
 
-// [2026-12-23] Komi - A summoned Imp needs room to circle the player after a turn without crossing the player's path.
+// [2026-12-23] Komi - [JSH2 REDESIGN] A summoned Imp needs room to circle the player after a turn without crossing the player's path.
 float imp_follow_controller ()
 {
 vector offset, shoulder, stride, center;
 float side, forward_gap;
-	if(!IsSummonedImp(self) || self.enemy!=self.controller || self.controller.classname!="player" || self.attack_state!=AS_STRAIGHT)
+	if(!IsSummonedImp(self) || self.enemy!=self.controller || self.controller.classname!="player" ||
+		self.attack_state!=AS_STRAIGHT || !cvar("pr_flymovement"))
 		return FALSE;
 
 	offset=self.origin-self.controller.origin;
