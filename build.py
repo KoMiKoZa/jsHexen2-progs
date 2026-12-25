@@ -77,6 +77,11 @@ def main():
             dest.parent.mkdir(exist_ok=True)
             source.replace(dest)
             print(f"{key}: {dest}")
+            if key == "base111":
+                # Raven's DATA1 maplist redirects some maps to a second program.
+                alternate = dest.with_name("progs2.dat")
+                shutil.copyfile(dest, alternate)
+                print(f"{key}: {alternate}")
 
 
 if __name__ == "__main__":
