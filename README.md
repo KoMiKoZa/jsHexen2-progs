@@ -10,11 +10,12 @@ The game code (`progs.dat`) of jsHexen2, a Hexen II source port: HexenC source b
 final released source for Portal of Praevus (v1.12a). The fixes are designed for engines that run
 Portal of Praevus game code. The optional redesigns need jsHexen2.
 
-This program runs the original Hexen II campaign as well as the Portal of Praevus expansion, so
-this one file is the game logic for both. It is changed one commit at a time. Most commits fix
-bugs in Raven's code: crashes, blocked progression, and things that do not do what they were
-written to do. Some fixes change how the game plays, such as each class's armor values. A few
-changes are optional redesigns, described below.
+The standard build runs both campaigns. For Hammer of Thyrion with only the original
+Hexen II installed, use the [base build](#building). Both come from the same source.
+
+Most changes fix crashes, blocked progression and other bugs in Raven's code. Some fixes
+change how the game plays, such as each class's armor values. A few changes are optional
+redesigns, described below.
 
 ## Redesigns and jsHexen2
 
@@ -230,16 +231,16 @@ such local with its warning F306; on this source it lists none.
 
 One row per change. `git show <hash>` shows exactly what changed.
 
-**[COMPATIBILITY: HEXEN II AND POP]** marks fixes for playing the original Hexen II campaign
-with the same `progs.dat` whether or not you own Portal of Praevus (PoP).
-For base-only play, use a jsHexen2+ build that reports missing expansion data through
-`pr_noportals`. On engines without this check, Progs still assumes PoP is installed.
+**[COMPATIBILITY: HEXEN II AND POP]** marks fixes for playing without Portal of Praevus (PoP).
+With the standard build, jsHexen2 checks which files are available and tells Progs when
+PoP is missing through `pr_noportals`. The base build skips expansion assets on its own.
 
 <details open>
 <summary><h3>1.0.0 (in development): 109 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `e9bd2f7`, `e0a9e6c` | 2026-12-25 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** Hammer of Thyrion could stop loading a level because an expansion model was missing. The base build keeps the original game's models and sounds and skips expansion files. Without PoP, random classes stay within the original four, a leftover Demoness selection no longer carries into the next map, and the Demoness hotkey and bounding box command are disabled. |
 | `4e56374`, `95e206b`, `768858b` | 2026-12-25 | Stone of Summoning | **[JSH2 REDESIGN]** The summoned Imp Lord could hover in your way. With Advanced Monster Movement on, it tries to follow behind one shoulder between fights and move aside when you turn toward it. Off restores its original follow behavior. It stays solid either way and can still block you in tight spaces. |
 | `4e56374`, `c43cd7c` | 2026-12-25 | Gold Mummy Arrows | **[JSH2 REDESIGN]** Mummies fire bright gold arrows in both poses. Turn off `jsp_goldarrows` for the original green arrows. The fire circle on impact stays the same. Arrows already in flight keep their color, including when you load a save. |
 | `768a228` | 2026-12-23 | Archer impact sounds | Low arrow hits could sound muffled with Wall Occlusion on because the spark animation placed the sound below the floor. The impact now plays where the arrow struck. |
@@ -256,9 +257,8 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 | `460e4bc`, `aa639b6` | 2026-12-21 | Spiders in water | **[JSH2 REDESIGN]** With Spider Climbing and a matching engine, spiders can climb a pool wall to breathe and wait above the water to pounce when you surface. With Advanced Monster Movement on, they keep looking for a way onto dry ground and can spot you during the climb. They can still bite underwater and drown if they run out of air before escaping. |
 | `916cb5e`, `5f96412`, `92fe8d5`, `a9437c7`, `25f3315` | 2026-12-19 | Spider Latch | **[JSH2 REDESIGN]** Small spiders can leap at your face or grab you when they land on your head. Sidestep after takeoff to dodge. A thump and a skitter signal a grab. The spider uses its usual bite attacks in place of jump damage for up to three seconds. The number of bites varies. You can’t fire, and a matching engine hides your weapon in first person. With Spider Climbing on, they can also aim for your face from a wall or ceiling. Only one spider can hold you at a time. You have three seconds after release before another grab. With either spider option on, a spider on your head that hasn’t grabbed you hops off after its next bite. Spider Latch and Spider Climbing start on and work independently. |
 | `b3c4ae0` | 2026-12-21 | Fitted golem movement | **[JSH2 REDESIGN]** Golems using the player hull could walk partway into walls or under low ceilings. With a matching jsHexen2+ engine, stone and crystal golems now move and check breakable cover with a 48 × 48 × 80 box. Iron golems use 64 × 64 × 80 with `jsp_golembox` on. Off restores Raven’s larger hull on the next step with enough room. A golem in tight quarters keeps the player hull until the wider box fits. Older jsHexen2+ builds keep the previous player hull workaround. |
-| `2b41f10` | 2026-12-21 | Cube of Force sounds | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, the Cube of Force could fill the console with warnings about its hum and targeting beep. The cube now skips those sounds when the engine reports that PoP is missing. It still targets and fires at enemies. |
-| `e0a9e6c` | 2026-12-21 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** Random classes in deathmatch and the Demoness hotkey in co-op could disconnect you by selecting a missing model. Without PoP, random selection now uses the four original classes. The Demoness hotkey and the debug command that shows the player’s bounding box do nothing. With PoP installed, all five classes remain available. |
-| `4a4097a` | 2026-12-21 | Ice archer growl | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, loading a level with Archer Lords could print a warning about a missing ice archer sound. The game now checks for that sound before loading it. |
+| `2b41f10` | 2026-12-21 | Cube of Force sounds | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, the Cube of Force could fill the console with warnings about its hum and targeting beep. The base build skips those sounds, as does the standard build when jsHexen2 reports that PoP is missing. It still targets and fires at enemies. |
+| `4a4097a` | 2026-12-21 | Ice archer growl | **[COMPATIBILITY: HEXEN II AND POP]** Without PoP, loading a level with Archer Lords could print a warning about a missing ice archer sound. The base build skips the growl. With the standard build, jsHexen2 checks for the sound before loading it. |
 | `4e7cbb4`, `c00127f` | 2026-12-20 | War’s movement | War could gallop in place or move back and forth against a pillar in the Coliseum of War (`romeric6`). He now has time to finish turning around the pillar before steering back toward his waypoint. This works with Advanced Monster Movement on or off. Fix by bobberb (Hexenwail) in [#12](https://github.com/KoMiKoZa/jsHexen2-progs/pull/12) and [#13](https://github.com/KoMiKoZa/jsHexen2-progs/pull/13). |
 | `ef1be84` | 2026-12-20 | Damage triggers | If you saved just after a trap hurt you, reloading could leave the trap harmless even after its cooldown ended. It now deals damage again on schedule. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/11). |
 | `ef1be84` | 2026-12-20 | Eidolon’s turns | When Eidolon turned near a pillar, our movement check could mistake a fraction of a degree for almost a full turn. It now uses the shorter angle across 0° and 360°. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/11). |
@@ -390,22 +390,25 @@ For base-only play, use a jsHexen2+ build that reports missing expansion data th
 
 ## Building
 
-The source is in `portals/`. Build it with [jsHexen2-hcc](https://github.com/KoMiKoZa/jsHexen2-hcc)
-1.0.2 or later; a ready-built `hcc.exe` for Windows is on its
-[Releases](https://github.com/KoMiKoZa/jsHexen2-hcc/releases) page:
+Use [jsHexen2-hcc 1.0.7](https://github.com/KoMiKoZa/jsHexen2-hcc/releases) and Python 3 with the Windows `py` launcher.
+From the repository root on Windows, run `.\build-all.bat --hcc "C:\path\to\hcc.exe"`.
+Omit `--hcc` if `hcc.exe` is on your PATH. To build just one file, use `build-standard.bat`
+or `build-base.bat` with the same options.
 
-```
-cd portals
-hcc
-```
+| Engine and game data | File to use |
+|---|---|
+| jsHexen2 with or without PoP | `build/standard/progs.dat` |
+| Hammer of Thyrion with PoP mounted, even for the original campaign | `build/standard/progs.dat` |
+| Hammer of Thyrion with only the full original game (DATA1) mounted | `build/base/progs.dat` |
 
-The program is written to `portals/progs.dat`, and the compiler writes `files.dat` in the same
-folder. jsHexen2-hcc 1.0.1 builds it too, with `hcc -ot -name Progs.src`.
+For Hammer of Thyrion, copy the file to its own mod folder next to `data1`. For example,
+use `base/progs.dat` with `h2.exe -game base` or `standard/progs.dat` with
+`h2.exe -portals -game standard`. Keep saves separate. The base build still requires
+an engine that understands Raven's v1.12a game code. Custom maps can require PoP assets.
 
-Older compilers can't build this source. Raven's HCC, NHCC and jsHexen2-hcc 1.0.0 don't accept
-`\\` (a backslash) in a string, which the bag list uses for the `\1` lettering escape. Keep
-temporary sharing enabled. With `-noot`, both jsHexen2-hcc 1.0.2 and 1.0.3 exceed the 65,536 globals
-the format allows.
+Running `hcc` directly in `portals/` still builds the standard `portals/progs.dat`.
+Keep temporary sharing enabled. To check the base asset list against both campaigns,
+run `py -3 tools/check_data.py "C:\path\to\Hexen 2"` with both installed.
 
 Keep the first 16 characters of the connect message in `Client.hc` (`ClientConnect`) exactly
 `jsHexen2+ Progs `. jsHexen2 looks for them to recognize a build of these progs; without them it
