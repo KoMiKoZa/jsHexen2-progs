@@ -346,7 +346,7 @@ void() ImpulseCommands =
 		return;
 
 	// [2026-12-21] Komi - The Demoness and the player bounding box both need expansion models.
-	if ((self.impulse == 175 || self.impulse == 177) && cvar("pr_noportals"))
+	if ((self.impulse == 175 || self.impulse == 177) && NoPortals())
 	{
 		self.impulse=0;
 		return;

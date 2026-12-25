@@ -31,7 +31,7 @@ float cube_find_target(void)
 					{
 						if ((!item.effects & EF_NODRAW)||item.classname=="monster_pentacles")
 						{
-							if (!cvar("pr_noportals"))
+							if (!NoPortals())
 								sound(self, CHAN_ITEM, "misc/Beep1.wav", 1, ATTN_NORM);
 							self.attack_finished=time+random(0.5);
 							self.drawflags(+)MLS_POWERMODE;
@@ -190,7 +190,7 @@ void CubeThinkerB(void)
 
 	// [2026-12-21] Komi - Keep the same random sequence for attacks even without the expansion sounds.
 	hum = random();
-	if (!cvar("pr_noportals"))
+	if (!NoPortals())
 	{
 		if (hum < 0.1)
 			sound(self, CHAN_VOICE, "misc/cubehum.wav", 1, ATTN_NORM);
@@ -312,7 +312,7 @@ void UseCubeOfForce(float on_spawn)
 	setmodel (cube, "models/cube.mdl");
 	setsize (cube, '-5 -5 -5', '5 5 5');		
 
-	if (!cvar("pr_noportals"))
+	if (!NoPortals())
 		sound(self, CHAN_VOICE, "misc/cubehum.wav", 1, ATTN_LOOP);
 	cube.classname = "cube_of_force";
 	cube.health = 10;

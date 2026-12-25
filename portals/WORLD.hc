@@ -190,9 +190,12 @@ void() worldspawn =
 
 	Precache_misc();
 
-	if(deathmatch || coop)
+	// After a rejected Demoness restore, the host may still report class 5 on the next map.
+	// The saved player model can belong to any of the four original classes.
+	if (deathmatch || coop || (cl_playerclass == CLASS_SUCCUBUS && NoPortals()))
 	{
-//		dprint("All classes precached\n");
+		if (!deathmatch && !coop)
+			cl_playerclass = CLASS_PALADIN;
 		Precache_Paladin();
 		Precache_Crusader();
 		Precache_Necromancer();

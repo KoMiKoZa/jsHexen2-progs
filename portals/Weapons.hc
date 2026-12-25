@@ -1114,6 +1114,7 @@ void() W_WeaponFrame =
 */
 void ClassChangeWeapon(void)
 {
+	CheckPlayerEdition();
 	self.drawflags(-)MLS_ABSLIGHT|DRF_TRANSLUCENT;
 
 	if(self.sheep_time>time)

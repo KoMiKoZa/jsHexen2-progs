@@ -227,9 +227,7 @@ void matchAngleToSlope(vector slope, entity who) : 99;
 
 void updateInfoPlaque(float text_id, float mode) : 100;
 
-//for mission pack only
-string precache_sound4(string s) : 101;
-string precache_model4(string s) : 102;
+// Model and sound requests depend on the target in edition.hc.
 string precache_file4(string s) : 103;
 
 void doWhiteFlash(void) : 104;

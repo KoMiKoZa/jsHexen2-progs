@@ -9,6 +9,8 @@ global.hc
 entity.hc
 constant.hc
 builtin.hc
+edition.hc
+edition_player.hc
 proto.hc
 
 math.hc

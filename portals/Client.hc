@@ -681,6 +681,10 @@ void() PutClientInServer =
 entity spot;
 float pclass;
 
+	CheckPlayerEdition();
+	// If the host rejected the class command, use the class precached by worldspawn.
+	if (!deathmatch && !coop && self.playerclass == CLASS_NONE && NoPortals())
+		setclass(self, cl_playerclass);
 	spot = SelectSpawnPoint ();
 
 	if(deathmatch)
@@ -800,7 +804,7 @@ float pclass;
 			if (cvar("registered") != 0 || cvar("oem") != 0)
 			{//not sure what rint was doing to the results, threw
 				//in this bad temp hack for now
-				if (cvar("pr_noportals"))
+				if (NoPortals())
 					pclass=random(0,4);
 				else
 					pclass=random(0,5);
@@ -964,6 +968,7 @@ void ClientReEnter(float TimeDiff)
 entity spot;
 //string tempmodel;
 
+	CheckPlayerEdition();
 	if(!self.flags2&FL_ALIVE||self.health<1||(self.newclass&&!deathmatch&&!coop))
 	{//If dead, put them in the right spot.
 		self.weapon=IT_WEAPON1;
@@ -1738,6 +1743,10 @@ void() PlayerPreThink =
 {
 	vector	spot1, spot2;	
 
+	// A rejected class command can bypass ClassChangeWeapon when the host restores a save.
+	if (self.playerclass == CLASS_SUCCUBUS && self.init_model != "models/succubus.mdl")
+		CheckPlayerEdition();
+
 	self.friction = 1;
 
 	// [2026-12-17] Komi - Swallow held fire until the player releases it, including the first input after loading.
@@ -2448,6 +2457,8 @@ void() ClientConnect =
 	// install check (MOD_JSH2_PROGS_MARK) finds this string to tell our builds from someone
 	// else's program in jsh2/. Reword it and every later build shows as "Unknown jsHexen2 progs".
 	sprint (self, "jsHexen2+ Progs 1.0.0 (based on Raven v1.12a)\n");	// [2026-06-13] jsH2+ version identity (was mislabeled v1.21 - the jsH2 engine version; Raven mission-pack progs is v1.12a, CRC 26905)
+	if (NoPortals())
+		sprint(self, "Using Hexen II base game data\n");
 	bprint (self.netname);
 	bprint (STR_JOINEDTHEGAME);
 	
