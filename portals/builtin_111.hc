@@ -2,6 +2,13 @@
 // Cache all four classes and fall back to Paladin for a rejected selection.
 float cl_playerclass = 1;
 
+// [2026-12-26] Komi - Keep v1.11 programs free of newer builtin numbers even when a map specifies display options.
+float centerprint_ex(entity client, string s, float seconds, float logcopy)
+{
+	centerprint(client, s);
+	return 0;
+}
+
 float PrecacheAllPlayers(void)
 {
 	return TRUE;

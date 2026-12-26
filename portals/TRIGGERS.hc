@@ -692,11 +692,11 @@ string temp;
 			if (activator.classname == "player" && (self.spawnflags & SPAWNFLAG_NOMESSAGE) == 0 &&
 			    !deathmatch)
 			{
-				if(self.message)
-					temp=getstring(self.message);
-				else
-					temp="Sequence completed!";
-				centerprint(activator, temp);
+				if (!self.message)
+					centerprint(activator, "Sequence completed!");
+				// [2026-12-26] Komi - A successful multi_trigger sends the configured message through SUB_UseTargets, so log it only once.
+				else if (self.nextthink > time || (!self.messagetime && !self.message_log))
+					CenterMessage(activator, self);
 			}
 			self.enemy = activator;
 			multi_trigger ();
@@ -2412,11 +2412,8 @@ FEILDS
 */
 void trigger_message_transfer_use ()
 {
-	string temp;
-
-	temp = getstring(self.message);
 	if (!deathmatch)
-		centerprint(activator, temp);
+		CenterMessage(activator, self);
 	other.nexttarget=self.target;
 }
 

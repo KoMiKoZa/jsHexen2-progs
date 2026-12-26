@@ -660,8 +660,7 @@ void door_touch()
 
 	if(self.owner.message != 0 && !deathmatch && self.owner != world)
 	{
-		temp = getstring(self.owner.message);
-		centerprint (other, temp);
+		CenterMessage(other, self.owner);
 		sound (other, CHAN_VOICE, "misc/comm.wav", 1, ATTN_NORM);
 	}
 
@@ -807,7 +806,11 @@ vector	cmins, cmaxs;
 		if (self.targetname)
 			starte.targetname = self.targetname;
 		if (self.message != 0)
+		{
 			starte.message = self.message;
+			starte.messagetime = self.messagetime;
+			starte.message_log = self.message_log;
+		}
 
 		t = find (t, classname, self.classname);	
 		if (!t)
@@ -1487,8 +1490,6 @@ void secret_blocked()
 
 void secret_touch()
 {
-	string s;
-
 	if (other.classname != "player")
 		return;
 
@@ -1499,8 +1500,7 @@ void secret_touch()
 	
 	if (self.message)
 	{
-		s = getstring(self.message);
-		centerprint (other, s);
+		CenterMessage(other, self);
 		sound (other, CHAN_BODY, "misc/comm.wav", 1, ATTN_NORM);
 	}
 }

@@ -423,6 +423,11 @@ void DelayThink()
 }
 
 
+void CenterMessage(entity client, entity source)
+{
+	centerprint_ex(client, getstring(source.message), source.messagetime, source.message_log);
+}
+
 /*
  * SUB_UseTargets() --
  *
@@ -443,7 +448,6 @@ void DelayThink()
 void SUB_UseTargets()
 {
 entity t, stemp, otemp, act;
-string s;
 
 //
 // check for a delay
@@ -461,6 +465,8 @@ string s;
 		t.think = DelayThink;
 		t.enemy = activator;
 		t.message = self.message;
+		t.messagetime = self.messagetime;
+		t.message_log = self.message_log;
 		t.killtarget = self.killtarget;
 		t.target = self.target;
 		t.failtarget = self.failtarget;
@@ -481,8 +487,7 @@ string s;
 //
 	if(activator.classname == "player"&& self.message != 0)
 	{
-		s = getstring(self.message);
-		centerprint (activator, s);
+		CenterMessage(activator, self);
 		if(!self.noise)
 			sound (activator, CHAN_VOICE, "misc/comm.wav", 1, ATTN_NORM);
 	}

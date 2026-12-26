@@ -151,7 +151,7 @@ float lightstylevalue(float style) : 71;
 void cvar_set(string var, string val) : 72;
 
 // Same as sprint(), but centered.
-// [2026-11-12] jsH2+ [JSH2 REDESIGN] every progs message goes through centerprint() below, which notes
+// [2026-11-12] jsH2+ [JSH2 REDESIGN] ordinary messages go through centerprint() below, which notes
 // the time on the player so the bag list (jsp_baglist, Items.hc) leaves the message up for 3 seconds.
 void centerprint_builtin(entity client, string s) : 73;
 

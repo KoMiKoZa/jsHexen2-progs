@@ -763,3 +763,7 @@ entity	sight_entity;	//So monsters wake up other monsters
 
 .float fire_damage;
 .float scoped;
+
+// [2026-12-26] Komi - Append the mapper's display options so existing fields keep their saved offsets.
+.float messagetime;
+.float message_log;

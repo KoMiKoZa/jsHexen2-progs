@@ -1143,15 +1143,14 @@ void BackpackTouch(void)
 // Aiming at a backpack within reach shows its contents to that player as a centered message:
 // the header centered, then one bulleted line per item with the real count, " (full)" on items
 // the player couldn't take (BackpackHasRoom's rules). The progs can't join strings, so the text
-// is sent as a run of stuffcmd pieces that add up to one "centerprint <text>" console line on the
+// is sent as a run of stuffcmd pieces that add up to one "bagprint" or "centerprint" line on the
 // client ('@' starts a line). It is an ordinary center message, so the message background option
 // applies. State lives in Quake fields Raven's progs already declare and nothing else reads on
-// players or bags, so there are no new fields and saves load both ways: on the player,
+// players or bags. On the player,
 // scalerate = the next look, healamount = when the list was last sent, healtype = which bag it
-// showed, walkframe = until when a progs message holds the list off (set in centerprint(),
-// builtin.hc); on a bag, healtype = its id.
-// The list arrives as console text, which the client runs after the frame's other messages: a
-// progs message sent to the player later in the same frame is drawn first and then replaced.
+// showed, walkframe = until when a progs message holds the list off (set in centerprint()
+// or centerprint_ex()); on a bag, healtype = its id.
+// [2026-12-26] Komi - The client runs queued commands last, so bagprint lets it ignore a list or clear that would replace a timed message.
 // Clients on other engines lack the "centerprint" command and print "Unknown command" instead.
 // Written to spend few globals: this progs is close to NHCC's 65536 limit.
 string jsp_baglist (void)
@@ -1265,7 +1264,10 @@ void BagListShow (entity p, entity bag)
 	if (!w)
 		return;		// nothing listed: instant health or weapons only
 
-	stuffcmd (p, "centerprint ");
+	if (cvar("pr_bagprint"))
+		stuffcmd (p, "bagprint ");
+	else
+		stuffcmd (p, "centerprint ");
 	// a player number, not the player's name: the name would go into the viewer's console line,
 	// where a ';' in it would run as a command. Client edicts are 1..maxclients, so the owner's
 	// place in the entity list is its number.
@@ -1344,7 +1346,12 @@ void BagListCheck (void)
 		// the list is still the last message: take it down rather than leave it for scr_centertime.
 		// "@" (two empty lines) because a bare "centerprint" has no text and the client can't take that.
 		if (self.healtype)
-			stuffcmd (self, "centerprint @\n");
+		{
+			if (cvar("pr_bagprint"))
+				stuffcmd (self, "bagprint @\n");
+			else
+				stuffcmd (self, "centerprint @\n");
+		}
 		self.healtype = 0;
 		return;
 	}
