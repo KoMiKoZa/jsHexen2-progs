@@ -764,10 +764,14 @@ void() fangel_wingframes =
 
 						LightningDamage (self.origin, trace_endpos, self, 3,"sunbeam");
 
-						self.frame -= 1;
+						self.frame = $fwing20;
 						self.shoot_cnt += 1;
 					}
-					self.frame = $fwing20;
+					else
+					{
+						// [2026-12-26] Komi - Losing sight ends the burst so the Lord must wind up again after cover.
+						self.shoot_cnt = 0;
+					}
 				}
 				else
 					self.shoot_cnt =0;
