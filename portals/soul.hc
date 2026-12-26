@@ -39,6 +39,11 @@ void () necro_soul_touch =
 {
 	float pot_mult;
 
+	// [2026-12-26] Komi - A player can touch an expired sphere before its next movement update.
+	pot_mult = self.lifetime + self.lifespan - time;
+	if (pot_mult <= 0)
+		return;
+
 	if(!other.flags2&FL_ALIVE)
 		return;
 
@@ -51,9 +56,6 @@ void () necro_soul_touch =
 		// ("Soul Spheres quickly lose their potency, so the Necromancer must be swift!"):
 		// potency decays from 15 to 0 over the sphere's 15s life, health gain = 2x potency
 		// and only when below max (so it no longer cancels Mystic Urn overheal either).
-		pot_mult = 15.0 - time + self.lifetime;
-		if (pot_mult < 0)
-			pot_mult = 0;
 		if (other.health < other.max_health)
 		{
 			other.health += 2.0 * pot_mult;
@@ -126,12 +128,12 @@ void () soul_move =
 		sound (self, CHAN_VOICE, "raven/soul.wav", 1, ATTN_NORM);
 	}	
 
-	if (self.health <= 0)
+	// [2026-12-26] Komi - Only the Necromancer's sphere loses its reward with age.
+	if (self.health <= 0 || (self.classname == "soulskull" && time >= self.lifetime + self.lifespan))
 	{
 		stopSound(self,CHAN_VOICE);
-		//sound (self, CHAN_VOICE, "misc/null.wav", 1, ATTN_NORM);
-		remove(self);
 		remove(self.enemy);
+		remove(self);
 	}
 };
 
