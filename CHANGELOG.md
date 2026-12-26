@@ -15,18 +15,17 @@
 
 # Changelog
 
-One row per change. `git show <hash>` shows exactly what changed.
+One row per change. Corrections to an earlier fix belong in its original row and don't increase the fix count. `git show <hash>` shows exactly what changed.
 
 **[COMPATIBILITY: HEXEN II AND POP]** marks fixes for playing without Portal of Praevus (PoP).
 With the standard build, jsHexen2 checks which files are available and tells Progs when
 PoP is missing through `pr_noportals`. Both DATA1 builds skip expansion assets on their own.
 
 <details open>
-<summary><h3>1.0.0 (in development): 111 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 110 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
-| `e2f39ac` | 2026-12-26 | Expired Soul Spheres | The Necromancer could pick up a spent Soul Sphere and get a success message without gaining health or mana. The sphere now disappears when its power runs out after 15 seconds. |
 | `dd86b15` | 2026-12-26 | Fallen Angel Lord's beam | The Lord could hold a beam attack while you hid around a corner and hit you the moment you stepped out. Breaking the line of sight now ends the burst. The Lord has to wind up again before firing another beam. |
 | `e0d18cc`, `6718fee`, `3a761de`, `e9bd2f7`, `e0a9e6c` | 2026-12-25 | Playing without Portal of Praevus | **[COMPATIBILITY: HEXEN II AND POP]** The original GLHexen II v1.11 could reject expansion game code before a level started. The experimental `base111` build uses the original engine's format and supplies both files so the fixes stay active on maps that load `progs2.dat`. Hammer of Thyrion could stop loading a level because an expansion model was missing. The base build keeps the original game's models and sounds and skips expansion files. Without PoP, random classes stay within the original four, a leftover Demoness selection no longer carries into the next map, and the Demoness hotkey and bounding box command are disabled. On v1.11, an imp's wing sound now stops when it turns into a sheep. |
 | `4e56374`, `95e206b`, `768858b` | 2026-12-25 | Stone of Summoning | **[JSH2 REDESIGN]** The summoned Imp Lord could hover in your way. With Advanced Monster Movement on, it tries to follow behind one shoulder between fights and move aside when you turn toward it. Off restores its original follow behavior. It stays solid either way and can still block you in tight spaces. |
@@ -140,7 +139,7 @@ PoP is missing through `pr_noportals`. Both DATA1 builds skip expansion assets o
 | `0a3304f` | 2026-06-19 | Broken jump after level re-entry | Re-entering a level kept a corrupt negative `.scale` from the previous level, and the jump impulse uses scale, so the player jumped downward. `ClientReEnter` now resets a non-positive scale to 1, as a fresh spawn does. What writes the bad scale is still unknown. |
 | `b9e5573` | 2026-06-15 | Vorpal double mana charge | An un-tomed Vorpal hit cost 2–4 blue mana instead of 2: it was billed from a stale trace and charged twice for a direct hit. It now costs 2, plus 2 only when the swing also hits other monsters, and 0 on a miss. Tome mode is unchanged. |
 | `856878a` | 2026-06-13 | Demoness mana typo | Damage taken refilled the Demoness's green mana 7–10 times too fast at high levels: `level - 2/10` instead of `(level - 2)/10`. Fixed to match the blue-mana line. (Pa3PyX) |
-| `856878a` | 2026-06-13 | Soul spheres grant mana | The manual mentions mana, but the Necromancer's Soul Spheres only restored health. They now restore both blue and green mana as well. The sooner you collect one, the more you get. (Pa3PyX, as in HoT/uHexen2) |
+| `856878a`, `e2f39ac` | 2026-06-13 | Soul Spheres grant mana | The Necromancer's Soul Spheres were supposed to restore mana, but only restored health. They now replenish both blue and green mana as well. The sooner you collect one, the greater the reward. Spheres disappear when their power runs out after 15 seconds. (Mana and healing changes by Pa3PyX, as in HoT/uHexen2) |
 | `856878a` | 2026-06-13 | Leech removes Mystic Urn overheal | The sickle's life leech and soul-sphere health clamped health to the maximum, deleting Mystic Urn overheal. Healing now applies only below the maximum. (Pa3PyX) |
 | `b40cabd` | 2026-06-12 | Deathmatch rules in single player and coop | `noexit` and the time and frag limits applied in every mode, so leftover deathmatch settings could kill a player at an exit or end a map. They now require deathmatch. (HoT/uHexen2) |
 | `b40cabd` | 2026-06-12 | Impulse 11 progression cheat | `impulse 11` let any player set the cross-level progression flags. Disabled, as in HoT. |
