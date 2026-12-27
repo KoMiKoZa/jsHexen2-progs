@@ -697,6 +697,8 @@ void skullwiz_blinkin1 (void)
 	self.think = skullwiz_blinkin;
 
 	setmodel(self, "models/skullwiz.mdl");
+	// [2026-12-27] Komi - Restoring the model replaces the standing box and lifts the wizard off the floor after a blink.
+	setsize(self, '-24 -24 0', '24 24 64');
 	self.frame = $skwalk1;
 }
 
