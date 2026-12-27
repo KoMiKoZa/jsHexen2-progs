@@ -58,6 +58,11 @@ chunk effects keep their original behavior. The extra physics requires engine su
 Ground monsters could zigzag on open ground, turn back and forth at a wall or pace along a
 ledge while you stood below. **Advanced Monster Movement** changes how they chase you.
 
+- **Archers.** Between volleys, an archer pauses for about half a second to a second
+  before drawing again. An archer can fire immediately or hold the bow drawn while
+  tracking you or backing away. A clear shot is released when the aiming animation
+  finishes if the archer hasn't already fired. Turning this option off restores the original timing.
+  Archers keep facing a visible target either way.
 - **Turns.** Monsters turn toward you as they run, shorten their stride on a bend and can
   turn in place if you get behind them. They lose the occasional extra step of classic
   pursuit, so they may take longer to catch up.

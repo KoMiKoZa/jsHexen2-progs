@@ -28,7 +28,7 @@ The goal is to give Hexen II a fine coat of polish, fix as many issues as possib
 Progs was created for [jsHexen2](https://github.com/jshexen2) and is actively maintained as part of the project.
 Modders and port authors are welcome to [use and adapt the source](#for-modders-and-port-authors).
 
-Version **1.0.0** is still in development. The [changelog](CHANGELOG.md) covers 110 game fixes,
+Version **1.0.0** is still in development. The [changelog](CHANGELOG.md) covers 113 game fixes,
 9 fixes for bugs caused by Raven’s compiler and 17 optional redesigns.
 
 [Game requirements](#do-i-need-portal-of-praevus) · [Building](#building) · [For modders and port authors](#for-modders-and-port-authors)
@@ -38,7 +38,7 @@ Version **1.0.0** is still in development. The [changelog](CHANGELOG.md) covers 
 The original Hexen II has plenty of bugs and unfinished features. Both the engine and Progs try to address them. For example:
 
 - The Crusader’s Ice Mace no longer skips shots when you hold down fire.
-- Backpacks that contain only mana or instant health no longer disappear as soon as they drop.
+- A bug in the original game prevented monsters from dropping random loot. Now a slain monster can leave behind mana, health or even a Tome of Power.
 - Rotating doors try to close again if something blocks them just as they start to swing shut.
 - Imps and sheep now stagger away from whoever hit them. They used to stagger in the same compass direction every time.
 - Long chains of explosions could crash the game. Explosives caught in a blast now detonate one frame later.
@@ -62,8 +62,8 @@ Choose a build by the engine you're running and the data it has loaded.
 | Engine and data | Files to use |
 |---|---|
 | [jsHexen2](https://github.com/jshexen2) with or without PoP | `build/standard/progs.dat` |
-| Hammer of Thyrion with PoP loaded | `build/standard/progs.dat` |
-| Hammer of Thyrion with only data1 | `build/base/progs.dat` |
+| Hammer of Thyrion / Shanjaq with PoP loaded | `build/standard/progs.dat` |
+| Hammer of Thyrion / Shanjaq with only data1 | `build/base/progs.dat` |
 | Original Steam GLHexen II v1.11 with data1 | Both `progs.dat` and `progs2.dat` from `build/base111/` (experimental) |
 
 All three builds share the same gameplay fixes. `base111` adapts them to the older engine.
@@ -90,7 +90,8 @@ Running `hcc` directly in `portals/` still builds the standard `portals/progs.da
 Back up existing files and saves. Keep Raven's files in `data1` and `portals` intact.
 
 - **[jsHexen2](https://github.com/jshexen2)** looks for the standard file at `jsh2/progs.dat` under the game folder.
-- **Hammer of Thyrion** — copy the selected build folder next to `data1`. Run `h2.exe -game base` or `h2.exe -portals -game standard`.
+- **Hammer of Thyrion / Shanjaq** — copy the selected build folder next to `data1`.
+  Run `h2.exe -game base` or `h2.exe -portals -game standard`. For Shanjaq's OpenGL client, use `glh2.exe` with the same arguments.
 - **Steam v1.11** — copy the entire `base111` folder next to `data1` and run `glh2.exe -game base111`.
   Five maps can silently fall back to Raven's game code if `progs2.dat` is missing.
 
@@ -100,7 +101,8 @@ Use separate saves for each engine and build.
 ## Changelog
 
 The [full changelog](CHANGELOG.md) lists the problem, the fix and the commits for each change.
-Look for **[JSH2 REDESIGN]** for optional gameplay changes and **[RAVEN HCC BUG]** for compiler bugs.
+**[JSH2 REDESIGN]** marks optional gameplay changes, **[RAVEN HCC BUG]** marks compiler bugs,
+and **[JSH2 MODDING]** marks features for map authors and HexenC modders.
 
 ## For modders and port authors
 

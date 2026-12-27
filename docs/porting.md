@@ -57,14 +57,15 @@ appear in chat and multiplayer debris uses particles. Raven's map list selects `
 ### What was tested
 
 On Windows, the Steam GLHexen II v1.11 client reached player sign-on on all 42 DATA1 maps with
-`base111`. Hammer of Thyrion 1.5.10 (development build `aa259cf`) reached sign-on on the same maps
-with `base` and `base111` and on all 59 maps with `standard` and PoP loaded.
+`base111`. Hammer of Thyrion 1.5.10 (development build `aa259cf`) and Shanjaq R6303 each
+reached sign-on on all 42 DATA1 maps with both `base` and `base111`, and on all 59 maps with
+`standard` and PoP loaded.
 These checks cover map starts. A full campaign playthrough and physical audio playback remain unverified.
 
-Earlier `base111` tests connected Steam and HoT in both directions for local co-op on protocol 18.
+Earlier `base111` tests connected Steam and Hammer of Thyrion in both directions for local co-op on protocol 18.
 On Steam, a joining client could crash with `-nosound` even with Raven's files. The local tests used
 `-simsound`. Steam's GL executable also crashed as a dedicated server with both sets of files.
-Use a listen server or a HoT dedicated server for that setup.
+Use a listen server or a Hammer of Thyrion dedicated server for that setup.
 
 ## Optional engine features
 
@@ -76,10 +77,31 @@ engine. Setting them by hand can send Progs into code the host cannot execute.
 | Monster movement | Builtin 67 takes the classic distance argument, with extra arguments for pursuit and flight on supporting hosts. Expose only the modes you implement. |
 | Spider navigation | Implement the requested modes of `spider_path` (builtin 411) and their trace results before enabling route queries. Progs checks `pr_spiderpath` before calling 411. Ground pursuit can use mode 6 with both spider switches off if the host also reports `pr_pursuitroutes`. Check how the VM handles unused builtins at load time. |
 | Golems | Fitted collision uses the map's scorpion hull and a clearance check. `pr_fittedhull` reports the fitted width for the current entity. |
-| Messages | The backpack list sends a client `centerprint` command. Level-up messages also use `logprint`. Return 1 for `pr_clienttext` only if all clients on the current map understand both commands. Older hosts omit the list and keep the original level messages. |
+| Backpacks and level-ups | Return 1 for `pr_clienttext` only if all clients on the current map understand `centerprint` and `logprint`. Otherwise Progs omits the list and keeps the original level messages. For a player who supports `bagprint`, also return 1 for `pr_bagprint` when that player is `self`. Their client can then ignore a backpack preview or clear while a [custom message](#centered-messages) is on screen. |
+| Centered messages | Report `pr_centerprint_ex` only if the host implements builtin 412 and can send an ordinary centerprint to clients without the extension. See [Centered messages](#centered-messages). |
 | Visuals | The client draws the first-person spider during a latch and interprets the torch lighting flags. Progs selects the gold arrow skin. Lighting can differ between clients. |
 | Object physics | Check `jsh2_object_physics_v1` and how your engine interprets negative friction on bouncing objects before enabling `sv_enhancedphysics`. |
 | Weapon restoration | The host calls `JSH2_RestoreWeapon` when a saved player returns as the same class. A port that always calls `ClassChangeWeapon` bypasses this fix. |
+
+### Centered messages
+
+On a trigger or door that displays a numbered `message`, set `messagetime` to the number of seconds
+to show it and `message_log` to `1` to leave a copy in the player's console. Both are optional.
+For example, `"messagetime" "7.5"` gives players longer to read a clue. Omit it or use zero to keep
+the player's `scr_centertime` setting (4 seconds by default). A new centerprint can replace the clue.
+These keys leave wall plaques, map titles and the trigger's `wait` and `delay` alone.
+
+HexenC mods built on these sources can call `centerprint_ex(player, getstring(400), 7.5, 1)`.
+The wrapper takes the recipient, text, seconds and console flag. Use the original `getstring` result
+so clients that support translations can identify the line. The same call accepts a literal string.
+The jsHexen2 range 10001–16383 selects lines from `maps/<map>.txt`. Use a valid `strings.txt` number
+for maps that also run on engines without map text support.
+
+In `standard` and `base`, the wrapper checks `cvar("pr_centerprint_ex")` before calling
+`centerprint_ex_builtin` (412). The host returns the explicit duration it sent, capped at 3,600
+seconds in jsHexen2, or zero for client timing. Send the options only to clients that negotiated
+support. Other clients receive an ordinary centerprint without a console copy. The `base111`
+wrapper always uses the ordinary centerprint and never references 412.
 
 ## Switches
 
@@ -133,8 +155,10 @@ if (cvar("jsp_mymod_bigjump"))
 
 ## Saves
 
-The entity fields keep Raven's order and count. Fixes are written so that
-earlier [jsHexen2](https://github.com/jshexen2) saves can still load. Check the [changelog](../CHANGELOG.md) for state that keeps its old behavior.
+The two float fields `messagetime` and `message_log` follow Raven's last field. All earlier fields
+keep their offsets. Earlier [jsHexen2](https://github.com/jshexen2) saves give both new fields
+zero, so messages keep their original behavior. Check the [changelog](../CHANGELOG.md) for other
+state that keeps its old behavior.
 Test saves on the target engine and dataset. Matching field layouts alone cannot guarantee save compatibility across ports.
 
 ## For Devs & Modders
