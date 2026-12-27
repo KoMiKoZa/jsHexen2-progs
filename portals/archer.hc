@@ -557,7 +557,10 @@ void archerdrawdone () [-- $tranA7..$tranA1]
 
 	if(cycle_wrapped)
 	{
-		self.pausetime = time + random(.5,2);
+		if (cvar("pr_monstermovement"))
+			self.pausetime = time + random(.55,1.1);
+		else
+			self.pausetime = time + random(.5,2);
 		self.attack_state = AS_WAIT;
 
 		archer_run();
@@ -729,7 +732,7 @@ void archerredraw () [++ $redraw1..$redraw12]
   -----------------------------------------*/
 void archerdrawhold ()
 {
-float chance,startframe,endframe;
+float chance,startframe,endframe,advanced,aim_wrapped;
 
 	if(archer_sight())
 		ai_face();
@@ -740,7 +743,11 @@ float chance,startframe,endframe;
 		return;
 	}
 	
+	advanced = cvar("pr_monstermovement");
 	archer_check_defense();
+	// [2026-12-28] Komi - Let a defensive duck interrupt aiming before the next hold tick replaces it.
+	if (advanced && self.think == archer_duck)
+		return;
 
 	startframe=$waitB1;
 	endframe=$waitB12;
@@ -758,7 +765,10 @@ float chance,startframe,endframe;
 		}
 	}
 
-	AdvanceFrame(startframe,endframe);
+	// [2026-12-28] Komi - The draw's cycle_wrapped is still set on entry, so time advanced shots by the aim animation itself.
+	aim_wrapped = (AdvanceFrame(startframe,endframe) == AF_BEGINNING);
+	if (!advanced)
+		aim_wrapped = cycle_wrapped;
 
 	self.think=archerdrawhold;
 	thinktime self : 0.05;
@@ -766,7 +776,8 @@ float chance,startframe,endframe;
 	enemy_range = range(self.enemy);
 	if (enemy_range < RANGE_NEAR && random() < 0.4)
 		archermissile();
-	else if (cycle_wrapped||random()<skill/20+self.skin/10)
+	// [2026-12-28] Komi - Keep Raven's chance for a quick shot when the archer first takes aim.
+	else if (aim_wrapped || (advanced && self.frame == startframe) || random() < skill/20 + self.skin/10)
 	{
 		if (!archer_check_shot())
 		{
@@ -792,7 +803,8 @@ float chance,startframe,endframe;
 		else
 			chance = 1;
 
-		if (random() < chance)
+		// [2026-12-27] Komi - Release a clear shot by the end of one aim cycle with advanced movement.
+		if ((advanced && aim_wrapped) || random() < chance)
 			archermissile();
 	}
 }

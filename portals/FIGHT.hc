@@ -112,6 +112,14 @@ float		chance;
 	else
 		chance = 0;
 
+	// [2026-12-27] Komi - With advanced movement a waiting archer can start the next draw once the bow recovery ends.
+	if (self.th_missile == archerdraw && self.attack_state == AS_WAIT && movedist == 0 && cvar("pr_monstermovement"))
+	{
+		if (time < self.pausetime)
+			return FALSE;
+		chance = 1;
+	}
+
 	if (random () < chance)
 	{
 		self.th_missile ();
