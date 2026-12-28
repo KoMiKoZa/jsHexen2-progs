@@ -24,10 +24,12 @@ With the standard build, jsHexen2 checks which files are available and tells Pro
 PoP is missing through `pr_noportals`. Both DATA1 builds skip expansion assets on their own.
 
 <details open>
-<summary><h3>1.0.0 (in development): 113 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
+<summary><h3>1.0.0 (in development): 115 game fixes, 9 Raven HCC fixes, 17 optional redesigns</h3></summary>
 
 | Commit | Date | Change | What it does |
 |---|---|---|---|
+| `366f7c5` | 2026-12-28 | Eidolon’s opening roar | If Eidolon got stuck on the ledge before his opening jump in `eidolon`, he could stay invulnerable indefinitely. If he hasn’t jumped ten seconds into the chase, he now roars where he stands. You can hurt him once the roar ends. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/24). |
+| `ee4e680` | 2026-12-28 | Eidolon’s transformation | When Eidolon first collapsed in `eidolon`, standing between him and the Chaos Orb could stall the fight because you couldn’t face both at once. He now waits up to ten seconds for you to look, then finishes the current animation and transforms even if you miss the reveal. Fix by [bobberb (Hexenwail)](https://github.com/KoMiKoZa/jsHexen2-progs/pull/25). |
 | `a1227c7` | 2026-12-27 | Skull Wizard teleports | Skull Wizards and their Lords could hover above the floor after teleporting. They now keep their feet on the ground. In older saves, a wizard already hovering settles after its next teleport. |
 | `8fe70cc` | 2026-12-27 | Imp shots into walls | Imps, including the summoned Imp Lord, could fire at an enemy that moved behind cover while they wound up. They now check the path from the muzzle before launching a fireball or a volley of ice shards. |
 | `16a09fb` | 2026-12-27 | Archer facing | Archers could turn away between shots even when you stood in plain sight. They now keep facing you while waiting to draw again. |

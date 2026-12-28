@@ -28,7 +28,7 @@ The goal is to give Hexen II a fine coat of polish, fix as many issues as possib
 Progs was created for [jsHexen2](https://github.com/jshexen2) and is actively maintained as part of the project.
 Modders and port authors are welcome to [use and adapt the source](#for-modders-and-port-authors).
 
-Version **1.0.0** is still in development. The [changelog](CHANGELOG.md) covers 113 game fixes,
+Version **1.0.0** is still in development. The [changelog](CHANGELOG.md) covers 115 game fixes,
 9 fixes for bugs caused by Raven’s compiler and 17 optional redesigns.
 
 [Game requirements](#do-i-need-portal-of-praevus) · [Building](#building) · [For modders and port authors](#for-modders-and-port-authors)
