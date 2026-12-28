@@ -1206,6 +1206,23 @@ void eidolon_walk () [++ $walk1 .. $walk24]
 	ai_walk(self.speed*self.scale);
 }
 
+void eidolon_pursue ()
+{
+	// [2026-12-26] If the opening jump is blocked or the roar interrupted,
+	// retry the roar rather than pursuing forever in god mode.
+	if(self.movetype==MOVETYPE_STEP && self.flags&FL_GODMODE)
+	{
+		if(!self.jump_flag)
+			self.jump_flag=time+10;
+		else if(time>=self.jump_flag)
+		{
+			self.think=eidolon_ready_roar;
+			return;
+		}
+	}
+	ai_run(self.speed*self.scale);
+}
+
 void eidolon_run () [++ $walk1 .. $walk24]
 {
 //	dprint("Chasing\n");
@@ -1222,7 +1239,7 @@ void eidolon_run () [++ $walk1 .. $walk24]
 	else if(self.enemy==world)
 		self.think=eidolon_wait;
 	else
-		ai_run(self.speed*self.scale);
+		eidolon_pursue();
 }
 
 void eidolon_guarding () [++ $wait1 .. $wait16]
@@ -1239,7 +1256,7 @@ void eidolon_guarding () [++ $wait1 .. $wait16]
 	else if(self.enemy==world)
 		self.think=eidolon_wait;
 	else
-		ai_run(self.speed*self.scale);
+		eidolon_pursue();
 }
 
 void eidolon_wait () [++ $wait1 .. $wait16]
